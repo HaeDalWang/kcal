@@ -8,11 +8,11 @@
 
 ## 진행 중
 
-- [ ] 미릴리스(v0.1.5 뒤 main): 한도 문구 "주간"·"N일 N시간 후"(`a7dc47d`), 메뉴바 아이콘 모양 고르기(`3e8ea82`), Codex 플러그인 프로젝트에서만 켜기(`f93737f`·`d4bc061`), Codex 환율 주간 창 섞임 고침(`e11058a`), Kiro MCP 사용 횟수·끄기 제안·프로젝트 이동 안내(`bd1d17c`), Claude MCP 안내 JSON을 stdin으로(세션 밖 터미널 실행 흐름 미확인), 서브에이전트 effort 카드 `D-claude-subagent-effort`(실제 앱 라이트·다크 화면 미확인, 이 Mac은 xhigh 0건이라 카드 안 뜸 — `dashboard.html?tab=checks&subagent-effort` 미리보기로 본다). 릴리스는 사람이 요청할 때.
+- [ ] v0.1.6 태그(2026-11-30): 릴리스 초안은 CI가 만든다, 게시는 사람이. 실기 미확인 묶음: Claude MCP 안내 JSON stdin(세션 밖 터미널 실행 흐름), 서브에이전트 effort 카드 `D-claude-subagent-effort`(실제 앱 라이트·다크 화면, 이 Mac은 xhigh 0건이라 카드 안 뜸 — `dashboard.html?tab=checks&subagent-effort` 미리보기로 본다).
 
 ## 사람이 확인할 것 (실기·실계정)
 
-- [ ] v0.1.5(2026-11-25 게시) 남은 확인(v0.1.4부터 이어짐): Windows 설치본 첫 실행(아래 "Windows 확인 남음"), 미서명 설치본에서 자동 시작 켠 뒤 재로그인(macOS·Windows). Codex `McpToolCall`이 옛 CLI 버전 rollout에도 있는지는 모름.
+- [ ] v0.1.5·v0.1.6 남은 확인(v0.1.4부터 이어짐): Windows 설치본 첫 실행(아래 "Windows 확인 남음"), 미서명 설치본에서 자동 시작 켠 뒤 재로그인(macOS·Windows). Codex `McpToolCall`이 옛 CLI 버전 rollout에도 있는지는 모름.
 - [ ] 메뉴바 아이콘 모양(0012 갱신 절): 숫자 모드는 macOS 실제 메뉴바에서 불꽃 + "2%" 확인됨(2026-11-27). 남음: 모드를 바꿀 때 숫자 title이 지워지는지(실제 앱, 지금은 단위 테스트만). Windows는 아래 "Windows 확인 남음".
 
 - [ ] Keychain: "허용"만 누르면 다시 묻는지 모름. "항상 허용"은 `/usr/bin/security`에 영구 허용이라 README에 설명이 필요할 수 있음. 허용 창에 kcal이 아니라 `security`가 뜰 수 있음(추정). 허용 창 실기는 미확인(dev 빌드에서는 뜨지 않았고 release 서명 빌드는 미확인). 2026-11-20 동료 Mac v0.1.2 설치본에서 허용 창이 뜨지 않았다(사람 보고). Claude Code가 항목을 `security add-generic-password`로 만든다(claude 바이너리, 확인됨) → 같은 `/usr/bin/security`로 읽는 kcal은 묻지 않는 것으로 추정. 다른 앱이 만든 항목이면 뜰 수 있음(추정).
