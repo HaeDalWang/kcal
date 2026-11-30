@@ -8,7 +8,7 @@
 
 ## 진행 중
 
-- [ ] v0.1.6 태그(2026-11-30): 릴리스 초안은 CI가 만든다, 게시는 사람이. 실기 미확인 묶음: Claude MCP 안내 JSON stdin(세션 밖 터미널 실행 흐름), 서브에이전트 effort 카드 `D-claude-subagent-effort`(실제 앱 라이트·다크 화면, 이 Mac은 xhigh 0건이라 카드 안 뜸 — `dashboard.html?tab=checks&subagent-effort` 미리보기로 본다).
+- [ ] v0.1.6 게시(2026-11-30). 실기 미확인: Claude MCP 안내 JSON stdin(세션 밖 터미널 실행 흐름), 서브에이전트 effort 카드 `D-claude-subagent-effort`(실제 앱 라이트·다크 화면, 이 Mac은 xhigh 0건이라 카드 안 뜸 — `dashboard.html?tab=checks&subagent-effort` 미리보기로 본다).
 
 ## 사람이 확인할 것 (실기·실계정)
 
