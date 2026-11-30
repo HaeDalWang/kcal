@@ -179,6 +179,12 @@ export function ChecksTab({ agents, focusKey, onShowEffect }: ChecksTabProps) {
               )}
             </div>
           </div>
+          {/* 이미 있는 점검은 안내만(0017 "범위"): 2.1.327 `/status`, 2.1.331 `claude doctor` API 연결. */}
+          {agent === "claude" && (
+            <p className="px-5 text-xs text-muted-foreground select-text">
+              {t.checksView.claudeBuiltin}
+            </p>
+          )}
         </section>
       ))}
       <HiddenRow hidden={hidden} isBusy={isBusy} onRestore={restore} />

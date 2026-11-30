@@ -105,8 +105,8 @@
 - 저장소 소셜 프리뷰 이미지(1280×640) 업로드와 GitHub topics 설정(macos, menu-bar, claude-code, codex, kiro, tauri). 저장소 설정에서 관리자가 한다.
 
 - **Claude Code 2.1.307~332 신기능·11/27 vault 자료에서 나온 후보** (2026-11-27 정리, 추천 순서 2→3) 2. ~~로그인 만료 임박 표시, 한도 조회 401의 원인 안내~~ 2026-11-28 됨: credentials `refreshTokenExpiresAt`으로 판정, 팝오버 경고(tuning `loginWarnDays`, 0004). 401 원인이 만료인지는 추정, 확인 = 만료 직전 401 로그 대조. 3. ~~시작 컨텍스트에 MCP 서버 스킬(`server:skill`, 2.1.332)도 세기~~ 2026-11-28 됨: 서버 항목 `<server> (스킬 N개)`로 묶음(0005). 버전 고정 안 된 서버 표시는 위 범위 결정(카탈로그)으로 옮김. 실제 컨텍스트 크기와 맞는지는 모름(확인 = 새 세션 `/context` 비교).
-  - 진단 카드 `CLAUDE_CODE_DISABLE_AGENT_PROGRESS_SUMMARIES`(2.1.323): 진행 요약 요청 비용. 규모는 모름.
-  - 안내만: 고장 난 설정 파일·안 맞는 hook matcher는 `/status`(2.1.327), API 연결은 `claude doctor`(2.1.331)로 안내. 알려진 한계 "hook 점검은 최근 세션 폴더만"의 보완.
+  - ~~안내만: `/status`·`claude doctor`~~ 2026-11-30 됨: 진단하기 Claude 칸 아래 한 줄(0017 "범위").
+  - 뺀 것(2026-11-30): `CLAUDE_CODE_DISABLE_AGENT_PROGRESS_SUMMARIES` 카드. 진행 요약 요청이 로컬 기록에 안 남아(최근 7일 subagent 기록의 `querySource`에 없음, 확인됨) 개인 기준 비용을 못 보이고, 끄면 진행 표시를 잃는다(0017 "잃는 것 없는 것" 아님). 요약 요청이 기록에 남게 되면 다시 본다.
   - Code Mode(2.1.323) 켬 여부를 측정 조건으로 표시. 11/19 1회 A/B에서 켬 +19%(추정, 표본 1).
   - 카탈로그·프로젝트 단위: 플러그인 `engines`(2.1.323)·`optionalDependencies`(2.1.331)로 "이 Claude Code 버전에서 동작하나" 판정.
   - 사용자 패턴(`/insights` 검토 항목에 붙임): 확신도·근거 요구 빈도(Agent Harness 영상), 계속 손보는 프로젝트 수 = repo별 한 달 커밋한 날 5일 이상(Ronacher 영상, 1편 주장이라 기준은 측정 후 정함).

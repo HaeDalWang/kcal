@@ -412,6 +412,8 @@ export const ko = {
     optimize: "최적화",
     diagnose: "진단하기",
     diagnoseHint: "플러그인·MCP 서버 끄기, 스킬 설명 숨기기, 되돌리기",
+    claudeBuiltin:
+      "Claude Code가 직접 점검하는 것: /status는 깨진 에이전트·스킬·명령 파일과 절대 맞지 않는 hook matcher를, claude doctor는 API 연결을 보여 줍니다.",
     loses: (text: string) => `잃는 것: ${text}`,
     fixedUnit: "고침",
     progress: (fixed: string, total: string) => `${total}개 중 ${fixed}개 고침`,

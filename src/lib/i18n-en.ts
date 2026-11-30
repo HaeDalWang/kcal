@@ -412,6 +412,8 @@ export const en: Messages = {
     optimize: "Optimize",
     diagnose: "Diagnose",
     diagnoseHint: "Turn plugins and MCP servers off, hide skill descriptions, or undo",
+    claudeBuiltin:
+      "Claude Code checks these itself: /status lists broken agent, skill and command files and hook matchers that never match; claude doctor tests the API connection.",
     loses: (text) => `You lose: ${text}`,
     fixedUnit: "fixed",
     progress: (fixed, total) => `${fixed} of ${total} fixed`,
