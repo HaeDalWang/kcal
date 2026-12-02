@@ -202,7 +202,9 @@ async fn run_check<R: Runtime>(app: &AppHandle<R>) {
         return;
     };
     state.staged().update = Some(update.clone());
+    // dev 빌드는 .app 번들이 아니라 교체 대상이 없다. 자동 설치는 릴리스 빌드에서만 한다.
     if mode(app) == UpdateMode::Auto
+        && !cfg!(debug_assertions)
         && let Err(error) = stage(app, update, false).await
     {
         eprintln!("kcal: 업데이트 자동 설치 실패: {error}");
@@ -225,7 +227,10 @@ pub fn start<R: Runtime>(app: AppHandle<R>) {
 
 /// 설정을 저장한 뒤 부른다. 수동 → 자동으로 바꾸면 이미 찾아 둔 새 버전을 바로 받는다.
 pub fn settings_changed<R: Runtime>(app: &AppHandle<R>) {
-    if app.try_state::<UpdateState>().is_none() || mode(app) != UpdateMode::Auto {
+    if cfg!(debug_assertions)
+        || app.try_state::<UpdateState>().is_none()
+        || mode(app) != UpdateMode::Auto
+    {
         return;
     }
     let app = app.clone();
@@ -390,7 +395,11 @@ mod tests {
                 .pubkey
                 .starts_with("dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6")
         );
-        assert_eq!(conf["bundle"]["createUpdaterArtifacts"], true);
+        // 서명 산출물은 릴리스 빌드에서만 만든다(키 없는 로컬 빌드가 깨지지 않게, 0032 "개발 빌드").
+        assert_eq!(conf["bundle"].get("createUpdaterArtifacts"), None);
+        let release: serde_json::Value =
+            serde_json::from_str(include_str!("../tauri.release.conf.json")).unwrap();
+        assert_eq!(release["bundle"]["createUpdaterArtifacts"], true);
     }
 
     #[test]

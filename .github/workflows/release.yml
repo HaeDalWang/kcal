@@ -80,7 +80,7 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
         if: steps.tag.outputs.tag != ''
-      - run: pnpm tauri build --target universal-apple-darwin --bundles app,dmg
+      - run: pnpm tauri build --target universal-apple-darwin --bundles app,dmg --config src-tauri/tauri.release.conf.json
         if: steps.tag.outputs.tag != ''
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
@@ -140,7 +140,7 @@ jobs:
         with:
           workspaces: src-tauri
       - run: pnpm install --frozen-lockfile
-      - run: pnpm tauri build --target x86_64-pc-windows-msvc --bundles nsis
+      - run: pnpm tauri build --target x86_64-pc-windows-msvc --bundles nsis --config src-tauri/tauri.release.conf.json
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}

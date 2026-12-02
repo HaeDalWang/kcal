@@ -31,7 +31,7 @@
 | 설치               | 자동: 찾으면 바로 받아 서명을 확인하고 macOS는 번들을 바꾼다(실행 중인 앱은 그대로, 다음 실행에 적용) → 상태 `ready` → "지금 재시작". 수동: "설치"를 누르면 같은 동작. Windows 설치기는 앱을 끝내므로(`Update::install` 문서) 자동일 때는 받기만 하고 "지금 재시작"에서 설치한다 | 사용자가 재시작 시점을 고른다. 설치 실패는 사용자가 누른 일이라 화면에 오류를 보인다                                                                                                            |
 | 기본값             | **수동**                                                                                                                                                                                                                                                                         | 미서명 macOS(0020)에서 updater 교체가 실제로 되는지 아직 모른다. 확인 전에는 사용자가 누를 때만 바꾼다. 확인 뒤 자동으로 바꿀지 다시 본다                                                       |
 | 화면               | 설정: 업데이트 방식 선택, 현재 버전 + "지금 확인", 새 버전이 있으면 상태 줄 + "설치"/"지금 재시작". 팝오버: 새 버전이 있을 때만 메뉴에 한 줄("vX 있음 · 설치", 받는 중에는 눌리지 않음, 설치 뒤 "vX 설치함 · 지금 재시작")                                                       | `docs/design.md` "트레이는 결론만". 평소에는 줄이 없다                                                                                                                                          |
-| 설정 파일·endpoint | `tauri.conf.json`: `bundle.createUpdaterArtifacts: true`, `plugins.updater.endpoints = ["https://github.com/HaeDalWang/kcal/releases/latest/download/latest.json"]`, `pubkey`(공개키, 저장소에 둔다)                                                                             | 단위 테스트가 이 값을 플러그인 `Config`로 읽어 본다                                                                                                                                             |
+| 설정 파일·endpoint | `tauri.conf.json`: `plugins.updater.endpoints = ["https://github.com/HaeDalWang/kcal/releases/latest/download/latest.json"]`, `pubkey`(공개키, 저장소에 둔다). `bundle.createUpdaterArtifacts: true`는 릴리스 전용 `tauri.release.conf.json`에만 둔다                            | 단위 테스트가 이 값을 플러그인 `Config`로 읽어 본다                                                                                                                                             |
 
 ### 릴리스 workflow
 
@@ -60,7 +60,7 @@
 
 ## 개발 빌드
 
-`createUpdaterArtifacts`가 켜져 있으면 `tauri build`는 키가 없을 때 실패한다(확인됨). 로컬에서 키 없이 만들 때는 `pnpm tauri build --debug --bundles app --config '{"bundle":{"createUpdaterArtifacts":false}}'`(exit 0 확인됨). `pnpm tauri:dev`는 번들을 만들지 않아 영향이 없다. dev 앱에서 자동 모드를 켜면 dev 번들을 교체하려 할 수 있으니 dev에서는 수동으로 둔다.
+`createUpdaterArtifacts`가 켜져 있으면 `tauri build`는 키가 없을 때 실패한다(확인됨). 그래서 이 값은 릴리스 workflow가 `--config src-tauri/tauri.release.conf.json`으로만 켠다(2026-12-02, 조율자 결정: 기여자·로컬 `pnpm tauri:build`가 키 없이 돌아야 한다). `pnpm tauri:dev`는 번들을 만들지 않아 영향이 없다. dev 빌드(`debug_assertions`)는 자동 모드여도 받지 않고 알림만 한다(교체할 .app 번들이 없다).
 
 ## 남은 것
 
