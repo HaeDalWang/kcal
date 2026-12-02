@@ -205,6 +205,7 @@ const HOUR_BUCKET = {
   startsAt: "required",
   requests: "required",
   used: "required",
+  models: "optional",
 } satisfies Fields<HourBucket>;
 const METRICS_SNAPSHOT = {
   computedAt: "required",

@@ -192,6 +192,8 @@ export const ko = {
     sessionsHint: (caption: string) => `${caption}. 여러 5시간 구간에 걸치면 100%를 넘어요.`,
   },
   daily: {
+    estimated: "추정",
+    modelEstimate: "시간대별 입력 토큰 비중으로 나눈 추정 몫",
     date: (day: Date) => `${day.getMonth() + 1}월 ${day.getDate()}일 (${WEEKDAY[day.getDay()]})`,
     weekday: (day: Date) => WEEKDAY[day.getDay()],
     amount: (value: string, isCredits: boolean) => `${value}${isCredits ? " 크레딧" : "%"}`,

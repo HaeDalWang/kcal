@@ -16,7 +16,7 @@ use time::format_description::well_known::Rfc3339;
 
 use super::{
     AgentMetrics, BarUnit, DAY_SECS, Window, current, hourly, hourly_start, modified_secs,
-    percent_bars, ratio, unix_secs, weekly_increments, windows,
+    percent_bars, ratio, unix_secs, weekly_increments, windows, with_models,
 };
 use crate::context::{fsutil, paths};
 use crate::rate::history;
@@ -384,14 +384,21 @@ pub fn metrics(home: &Path, history_file: &Path, now: f64, tuning: &Tuning) -> A
     let cut = now - tuning.bar_days as f64 * DAY_SECS;
     let windows = history_windows(history_file, cut, tuning);
     // 시간 버킷 기간의 기록을 한 번 읽어 지금 5시간 구간 집계에도 쓴다. 최근에 바뀐 순이라 5시간 구간의 파일이 먼저 들어간다.
-    let requests: Vec<Request> = log_files(
+    let files = log_files(
         home,
         hourly_start(now, tuning.bar_days),
         tuning.claude_log_files,
-    )
-    .iter()
-    .flat_map(|f| read_requests(f))
-    .collect();
+    );
+    let entries: Vec<_> = files.iter().map(|f| self::entries(f)).collect();
+    let requests: Vec<Request> = files.iter().flat_map(|f| read_requests(f)).collect();
+    let mut seen = HashSet::new();
+    let inputs = entries.iter().flat_map(|rows| rows.iter()).filter_map(|e| {
+        let tokens = e.usage?.total_input();
+        if tokens <= 0.0 || e.id.as_ref().is_some_and(|id| !seen.insert(id.clone())) {
+            return None;
+        }
+        Some((e.ts, e.model.as_deref(), tokens))
+    });
     let tallied = current(&windows, now).map(|w| tally(requests.iter().cloned(), w.start(), now));
     AgentMetrics {
         agent: Agent::Claude,
@@ -399,11 +406,15 @@ pub fn metrics(home: &Path, history_file: &Path, now: f64, tuning: &Tuning) -> A
         cache_hit_ratio: tallied.and_then(|t| ratio(t.1, t.2)),
         bar_unit: BarUnit::Percent,
         bars: percent_bars(&windows, now, tuning.recent_bars),
-        hourly: hourly(
+        hourly: with_models(
+            hourly(
+                now,
+                tuning.bar_days,
+                &request_times(&requests),
+                &weekly_used(history_file, tuning),
+            ),
             now,
-            tuning.bar_days,
-            &request_times(&requests),
-            &weekly_used(history_file, tuning),
+            inputs,
         ),
     }
 }
@@ -488,7 +499,13 @@ mod tests {
         let file = home.write(".claude/projects/-w/s.jsonl", &line);
         let history = home.write("data/limit-history.jsonl", "");
         let secs = unix_secs(now);
-        let _ = metrics(home.path(), &history, secs, &Tuning::default());
+        let got = metrics(home.path(), &history, secs, &Tuning::default());
+        let models: Vec<_> = got.hourly.iter().flat_map(|b| &b.models).collect();
+        assert_eq!(models.len(), 1);
+        assert_eq!(
+            (models[0].model.as_str(), models[0].tokens),
+            ("claude-opus-5-5", 3.0)
+        );
         let (inputs, _) = request_inputs(home.path(), secs - DAY_SECS);
         let (models, _) = model_requests(home.path(), secs - DAY_SECS);
         assert_eq!((inputs.len(), models.len()), (1, 1));

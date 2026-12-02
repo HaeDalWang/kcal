@@ -88,3 +88,9 @@ export const AGENT_COLOR: Record<Agent, string> = {
   codex: AGENT_DESCRIPTORS.codex.color,
   kiro: AGENT_DESCRIPTORS.kiro.color,
 };
+
+/** 가장 옅은 단계는 기존 에이전트 색. foreground 쪽으로 진하게 해 트랙 대비를 보존한다. */
+export function agentModelColor(agent: Agent, index: number, count: number): string {
+  const percent = 100 - (Math.min(4, count) - 1 - index) * 10;
+  return `color-mix(in oklch, ${AGENT_COLOR[agent]} ${percent}%, var(--foreground))`;
+}
