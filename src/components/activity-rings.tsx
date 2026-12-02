@@ -13,6 +13,9 @@ export type Ring = {
 /** 트랙에 섞는 에이전트 색 비율(%). 채움과 트랙 대비 3:1 이상(0019, 라이트 claude 3.10 · codex 3.02). */
 const TRACK_PERCENT = 12;
 
+/** 모델 조각 사이 틈(pathLength 100 기준). */
+const SEGMENT_GAP = 0.8;
+
 /** 트랙: 같은 색을 회색 쪽으로 섞어 채도를 낮춘다(라이트·다크 모두 `--muted` 기준). */
 function trackColor(agent: Agent): string {
   return `color-mix(in oklch, ${AGENT_COLOR[agent]} ${TRACK_PERCENT}%, var(--muted))`;
@@ -68,6 +71,9 @@ export function ActivityRings({ rings, size, stroke, gap, label, className }: Pr
                 const length = share * ring.fraction * 100;
                 const start = offset;
                 offset += length;
+                // 조각 사이 틈: 이어진 같은 계열 색이 한 덩어리로 보이지 않게 한다.
+                const drawn =
+                  index < segments.length - 1 ? Math.max(0, length - SEGMENT_GAP) : length;
                 return (
                   <circle
                     key={index}
@@ -76,7 +82,7 @@ export function ActivityRings({ rings, size, stroke, gap, label, className }: Pr
                     r={radius}
                     stroke={agentModelColor(ring.agent, index, segments.length)}
                     pathLength={100}
-                    strokeDasharray={`${length} 100`}
+                    strokeDasharray={`${drawn} 100`}
                     strokeDashoffset={-start}
                   />
                 );

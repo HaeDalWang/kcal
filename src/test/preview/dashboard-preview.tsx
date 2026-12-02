@@ -61,6 +61,8 @@ const HOUR_MS = 3_600_000;
 const isEmpty = new URLSearchParams(location.search).has("empty");
 const isBlank = new URLSearchParams(location.search).has("blank");
 const isBigContext = new URLSearchParams(location.search).has("bigcontext");
+/** `?single`: Claude 하나만 켜고 시간마다 모델 2~3개를 섞는다(링 모델 조각 미리보기). */
+const isSingle = new URLSearchParams(location.search).has("single");
 
 /** 에이전트별 하루 모양(지역 시각별 요청 수 가중치)과 요청당 쓴 양. 결정적이다. */
 const SHAPE: Record<Agent, { peak: number; scale: number; perRequest: number }> = {
@@ -80,7 +82,20 @@ function synthetic(agent: Agent, now: number): HourBucket[] {
     const weight = isWork ? Math.max(0, 1 - Math.abs(hour - peak) / 7) : 0;
     const day = date.getDate();
     const requests = Math.round(weight * scale * (0.6 + ((day * 7 + hour * 3) % 10) / 10));
-    return { startsAt: new Date(start).toISOString(), requests, used: requests * perRequest };
+    const models =
+      isSingle && requests > 0
+        ? [
+            { model: "claude-opus-5-5", tokens: requests * 6 },
+            { model: "claude-sonnet-5-5", tokens: requests * (hour % 3) },
+            { model: "claude-haiku-5-5", tokens: hour % 4 === 0 ? requests : 0 },
+          ].filter((m) => m.tokens > 0)
+        : undefined;
+    return {
+      startsAt: new Date(start).toISOString(),
+      requests,
+      used: requests * perRequest,
+      models,
+    };
   });
 }
 
@@ -246,7 +261,7 @@ mockIPC(
     }
     switch (cmd) {
       case "get_settings":
-        return allAgents;
+        return isSingle ? { ...allAgents, enabledAgents: ["claude"] } : allAgents;
       case "get_usage":
         return usageSnapshot;
       case "get_metrics":

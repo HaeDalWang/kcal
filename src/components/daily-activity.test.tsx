@@ -61,7 +61,7 @@ it("single agent with two models renders two segments in large and 40px rings an
   for (const size of ["104", "40"]) {
     const arcs = container.querySelectorAll(`svg[width="${size}"] circle[pathLength]`);
     expect(arcs).toHaveLength(2);
-    expect(arcs[0].getAttribute("stroke-dasharray")).toBe(`${(3 / 14) * 100} 100`);
+    expect(arcs[0].getAttribute("stroke-dasharray")).toBe(`${(3 / 14) * 100 - 0.8} 100`);
     expect(arcs[1].getAttribute("stroke-dashoffset")).toBe(`${(-3 / 14) * 100}`);
   }
 });
