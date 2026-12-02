@@ -12,6 +12,7 @@ import {
   type Agent,
   type AppliedSwitch,
   type CheckFacts,
+  type CheckSummary,
   type CoachCheck,
   type CoachSwitch,
   type Effort,
@@ -530,9 +531,29 @@ export function notCheckedText(agent: Agent): string {
 export const isCheckedAgent = (agent: Agent, isMissing = false) =>
   hasFeature(agent, "checks") && !isMissing;
 
-export function noChecksText(agent: Agent, label: string, isMissing = false): string {
+export function noChecksText(
+  agent: Agent,
+  label: string,
+  isMissing = false,
+  summary?: CheckSummary,
+): string {
   if (!hasFeature(agent, "checks")) return t.checks.noChecks(label);
-  return isMissing ? notCheckedText(agent) : t.checks.empty;
+  if (isMissing) return notCheckedText(agent);
+  if (!summary) return t.checks.empty;
+  const passed = summary.evaluatedChecks > 0 ? t.checks.passed(summary.evaluatedChecks) : "";
+  if (summary.insufficientChecks === 0) return passed || t.checks.empty;
+  const gaps = summary.requirements
+    .filter((r) => r.recentRequests < r.requiredRequests)
+    .map((r) =>
+      t.checks.recordRequirement(t.checks.modelRequests, r.recentRequests, r.requiredRequests),
+    )
+    .join(" · ");
+  return [
+    passed,
+    t.checks.insufficient(summary.insufficientChecks, summary.days, summary.recentRequests, gaps),
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 /** 알림에 세는 카드: 숨기지 않았고 추천이 `keep`이 아니다(적용을 추천한다). 진단하기(E)는 세지 않는다(0017 "화면 자리"). */

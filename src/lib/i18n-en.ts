@@ -451,6 +451,12 @@ export const en: Messages = {
     },
   },
   checks: {
+    passed: (count) => `All ${n(count, "check")} passed.`,
+    insufficient: (count, days, requests, gaps) =>
+      `Not enough records to assess ${n(count, "check")} (${n(requests, "request")} in the last ${n(days, "day")} · ${gaps}).`,
+    modelRequests: "Recognized-model requests",
+    recordRequirement: (source, requests, required) =>
+      `${source}: ${requests} / required ${required}`,
     whoSetting: `kcal edits only that line in the settings file. ${WHO_BACKUP}`,
     whoValue: `kcal changes one setting value. ${WHO_BACKUP}`,
     betterSetting: "The value in your settings file matches what actually runs.",

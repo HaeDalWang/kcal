@@ -452,6 +452,12 @@ export const ko = {
     },
   },
   checks: {
+    passed: (count: number) => `점검 ${count}개 모두 통과.`,
+    insufficient: (count: number, days: number, requests: number, gaps: string) =>
+      `기록이 모자라 ${count}개는 판정 못 함(최근 ${days}일 요청 ${requests}건 · ${gaps}).`,
+    modelRequests: "판정 가능한 모델 요청",
+    recordRequirement: (source: string, requests: number, required: number) =>
+      `${source} ${requests}건 / 기준 ${required}건`,
     whoSetting: `kcal이 설정 파일에서 그 줄만 고쳐요. ${WHO_BACKUP}`,
     whoValue: `kcal이 설정 값 하나를 바꿔요. ${WHO_BACKUP}`,
     betterSetting: "설정 파일에 적힌 값과 실제로 도는 값이 같아져요.",

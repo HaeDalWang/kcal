@@ -72,6 +72,7 @@ pub fn run() {
             coach::undo_switch,
             coach::get_coach_log,
             coach::checks::get_checks,
+            coach::checks::get_check_summaries,
             coach::checks::preview_check,
             coach::checks::apply_check,
             coach::checks::dismiss_check,

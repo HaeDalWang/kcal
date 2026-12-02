@@ -290,3 +290,27 @@ describe("ChecksTab", () => {
     spy.mockRestore();
   });
 });
+
+it("loads the assessment summary alongside cards and renders missing records without an all-clear mark", async () => {
+  const calls = mock({
+    get_checks: () => [],
+    get_switches: () => [],
+    get_check_summaries: () => [
+      {
+        agent: "claude",
+        evaluatedChecks: 5,
+        insufficientChecks: 4,
+        days: 30,
+        recentRequests: 0,
+        requirements: [{ source: "models", checks: 4, recentRequests: 0, requiredRequests: 1 }],
+      },
+    ],
+  });
+  render(<ChecksTab agents={["claude"]} focusKey={0} onShowEffect={() => {}} />);
+  const message = await within(column("Claude", "최적화")).findByText(
+    /기록이 모자라 4개는 판정 못 함/,
+  );
+  expect(message.textContent).toContain("점검 5개 모두 통과");
+  expect(message.querySelector("svg")).toBeNull();
+  expect(count(calls, "get_check_summaries")).toBe(1);
+});

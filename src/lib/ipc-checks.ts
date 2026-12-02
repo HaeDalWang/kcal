@@ -4,6 +4,28 @@ import { invoke } from "@tauri-apps/api/core";
 
 import type { Agent, AppliedSwitch } from "@/lib/ipc";
 
+/** Rust `coach::checks::summary::CheckRecordRequirement`. */
+export type CheckRecordRequirement = {
+  source: "models";
+  checks: number;
+  recentRequests: number;
+  requiredRequests: number;
+};
+
+/** Rust `coach::checks::CheckSummary`. File-only agents have no record requirements. */
+export type CheckSummary = {
+  agent: Agent;
+  evaluatedChecks: number;
+  insufficientChecks: number;
+  days: number;
+  recentRequests: number;
+  requirements: CheckRecordRequirement[];
+};
+
+export function getCheckSummaries(): Promise<CheckSummary[]> {
+  return invoke<CheckSummary[]>("get_check_summaries");
+}
+
 /** Rust `coach::checks::models::Effort`. 깊이 순. */
 export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
 
