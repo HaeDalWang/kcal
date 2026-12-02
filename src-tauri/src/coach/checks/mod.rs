@@ -22,6 +22,8 @@ pub(crate) mod rules_paths;
 mod saved_advice;
 mod saved_toml;
 mod saved_workspace;
+mod summary;
+pub use summary::CheckSummary;
 
 use std::path::{Path, PathBuf};
 
@@ -577,6 +579,12 @@ pub async fn get_checks(app: AppHandle) -> Result<Vec<CoachCheck>, AppError> {
         ))
     })
     .await
+}
+
+/// 카드와 같은 기록 캐시·기간으로 읽는 에이전트별 점검 범위.
+#[tauri::command]
+pub async fn get_check_summaries(app: AppHandle) -> Result<Vec<CheckSummary>, AppError> {
+    with_records(&app, move |_, records, _| Ok(summary::summaries(&records))).await
 }
 
 /// "그대로 두기": 추천이 `keep`인 카드를 숨긴다. 화면은 뒤에 `get_checks`를 다시 읽는다.

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { AgentChecks, type HandoffContext } from "@/components/checks-view";
 import { setLanguage } from "@/lib/i18n";
-import { checkCopy } from "@/lib/check-copy";
+import { checkCopy, noChecksText } from "@/lib/check-copy";
 import { ko } from "@/lib/i18n-ko";
 import type { AppliedSwitch, CoachCheck } from "@/lib/ipc";
 import {
@@ -469,5 +469,34 @@ describe("AgentChecks", () => {
         screen.getByRole("button", { name: "무시되는 생각 깊이 설정 고치기" }),
       ),
     );
+  });
+});
+
+describe("AgentChecks empty assessment", () => {
+  it.each([0, 4])("renders the empty summary with %s unassessed checks", (insufficientChecks) => {
+    const summary = {
+      agent: "claude" as const,
+      evaluatedChecks: insufficientChecks ? 5 : 9,
+      insufficientChecks,
+      days: 30,
+      recentRequests: 0,
+      requirements: [
+        { source: "models" as const, checks: 4, recentRequests: 0, requiredRequests: 1 },
+      ],
+    };
+    const text = noChecksText("claude", "Claude", false, summary);
+    render(
+      <AgentChecks
+        checks={[]}
+        emptyText={text}
+        isClear={insufficientChecks === 0}
+        onChanged={() => {}}
+      />,
+    );
+    const message = screen.getByText(text);
+    expect(message).toBeTruthy();
+    expect(message.querySelector("svg") !== null).toBe(insufficientChecks === 0);
+    expect(text).toContain(`점검 ${summary.evaluatedChecks}개 모두 통과`);
+    if (insufficientChecks) expect(text).toContain("기록이 모자라 4개는 판정 못 함");
   });
 });

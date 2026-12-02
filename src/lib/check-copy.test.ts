@@ -509,3 +509,38 @@ describe("saved-setting advice", () => {
     },
   );
 });
+
+describe("empty check summary copy", () => {
+  const summary = {
+    agent: "claude" as const,
+    evaluatedChecks: 5,
+    insufficientChecks: 4,
+    days: 14,
+    recentRequests: 0,
+    requirements: [
+      { source: "models" as const, checks: 4, recentRequests: 0, requiredRequests: 1 },
+    ],
+  };
+  it("distinguishes assessed checks from missing model records", () => {
+    expect(noChecksText("claude", "Claude", false, summary)).toBe(
+      "점검 5개 모두 통과. 기록이 모자라 4개는 판정 못 함(최근 14일 요청 0건 · 판정 가능한 모델 요청 0건 / 기준 1건).",
+    );
+    expect(
+      noChecksText("claude", "Claude", false, {
+        ...summary,
+        evaluatedChecks: 9,
+        insufficientChecks: 0,
+      }),
+    ).toBe("점검 9개 모두 통과.");
+    expect(noChecksText("claude", "Claude", true, summary)).toContain("점검하지 못했어요");
+  });
+  it("renders English without Korean and does not claim success for zero assessed checks", () => {
+    setLanguage("en");
+    const text = noChecksText("claude", "Claude", false, { ...summary, evaluatedChecks: 0 });
+    expect(text).toContain("Not enough records to assess 4 checks");
+    expect(text).toContain("Recognized-model requests: 0 / required 1");
+    expect(text).not.toContain("passed");
+    expect(text).not.toMatch(/[가-힣]/);
+    setLanguage("ko");
+  });
+});

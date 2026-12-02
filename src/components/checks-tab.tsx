@@ -16,6 +16,7 @@ import { useOpenRow } from "@/lib/open-row";
 import {
   errorMessage,
   getChecks,
+  getCheckSummaries,
   getCoachLog,
   getInstalledAgents,
   getSwitches,
@@ -23,6 +24,7 @@ import {
   type Agent,
   type AppliedSwitch,
   type CoachCheck,
+  type CheckSummary,
   type CoachSwitch,
 } from "@/lib/ipc";
 
@@ -46,6 +48,7 @@ type ChecksTabProps = {
 
 export function ChecksTab({ agents, focusKey, onShowEffect }: ChecksTabProps) {
   const [checks, setChecks] = useState<CoachCheck[] | null>(null);
+  const [summaries, setSummaries] = useState<CheckSummary[]>([]);
   const [switches, setSwitches] = useState<CoachSwitch[] | null>(null);
   // 이 컴퓨터에서 찾은 에이전트. 아직 모르거나 못 읽으면 null(찾은 것으로 본다).
   const [installed, setInstalled] = useState<Agent[] | null>(null);
@@ -65,7 +68,10 @@ export function ChecksTab({ agents, focusKey, onShowEffect }: ChecksTabProps) {
 
   const load = useCallback(() => {
     const fail = (reason: unknown) => setError(errorMessage(reason));
-    getChecks().then((next) => {
+    // 요약은 빈 화면 문구에만 쓴다. 실패해도 카드 목록은 그대로 보인다.
+    const summaries = getCheckSummaries().catch(() => []);
+    Promise.all([getChecks(), summaries]).then(([next, summary]) => {
+      setSummaries(summary ?? []);
       setChecks(next);
       setLoads((n) => n + 1);
     }, fail);
@@ -145,8 +151,18 @@ export function ChecksTab({ agents, focusKey, onShowEffect }: ChecksTabProps) {
                   agent={agent}
                   checks={checks.filter((c) => c.agent === agent)}
                   log={log}
-                  emptyText={noChecksText(agent, AGENT_LABEL[agent], isMissing(agent))}
-                  isClear={isCheckedAgent(agent, isMissing(agent))}
+                  emptyText={noChecksText(
+                    agent,
+                    AGENT_LABEL[agent],
+                    isMissing(agent),
+                    checks.some((c) => c.agent === agent)
+                      ? undefined
+                      : summaries.find((s) => s.agent === agent),
+                  )}
+                  isClear={
+                    isCheckedAgent(agent, isMissing(agent)) &&
+                    summaries.find((s) => s.agent === agent)?.insufficientChecks === 0
+                  }
                   onChanged={load}
                   handoff={handoff}
                   fixedSince={fixedSince}
