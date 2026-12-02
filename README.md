@@ -23,9 +23,11 @@ You need macOS or Windows x64 and Claude Code. For Windows, see [below](#windows
 curl -fsSL https://raw.githubusercontent.com/HaeDalWang/kcal/main/install.sh | sh
 ```
 
-The script downloads the latest release, checks its SHA-256, installs `kcal.app` to `/Applications` (or `~/Applications` if that isn't writable, no sudo), and opens it. Run it again to update. Read [`install.sh`](install.sh) first if you like; it is short.
+The script downloads the latest release, checks its SHA-256, installs `kcal.app` to `/Applications` (or `~/Applications` if that isn't writable, no sudo), and opens it. Run it again to update, or use the in-app updater below. Read [`install.sh`](install.sh) first if you like; it is short.
 
 **What you will see.** kcal has no Dock icon and no window. The first launch opens the popover once under its menu bar icon; after that, click the icon. If you don't see it, your menu bar may be full or behind the notch: quit another menu bar app. kcal turns on the agents it finds (Claude Code, Codex, Kiro); if it finds none, it turns on Claude only. It only reads until you confirm a change.
+
+**Updates.** In Settings, _Update mode_ is _Manual_ by default: when a newer release exists, the popover menu shows "vX available · Install", and nothing is installed until you click. _Automatic_ downloads and installs a new version by itself and applies it after a restart ("Restart now" in the popover or Settings). kcal asks GitHub for the latest release's `latest.json` at launch and then every 24 hours (Settings → Tuning → "Check for updates every"); **Check now** does it on demand. A download is installed only if its signature matches the key built into the app. Releases before the updater existed have no updater: install once with the line above. Whether the updater can replace this unsigned macOS app on a clean Mac is not verified yet, which is why Manual is the default ([decision 0032](docs/decisions/0032-auto-update.md)).
 
 <details>
 <summary>Keychain prompt, sign-in, and why the app is unsigned</summary>
@@ -80,9 +82,10 @@ Diagnose suggests turning something off only when your last 30 days of Claude Co
 
 ## Privacy and what it reads
 
-There is no telemetry, no analytics, no updater, and no kcal server. In short:
+There is no telemetry, no analytics, and no kcal server. In short:
 
 - Your Claude Code login token goes only to `api.anthropic.com` (Codex: `chatgpt.com`, only if enabled), to ask for your limit. It is not stored or refreshed. By default this check runs every 5 minutes while the app is running.
+- The update check asks `github.com` for the latest release's `latest.json` at launch and every 24 hours by default. The request carries no kcal-specific identifier (GitHub sees your IP address and the updater's generic user agent). A new version is downloaded only when you click Install, or automatically if you switch Update mode to Automatic.
 - Session logs, agent config and project files are read on your computer; kcal keeps sizes, names and counts, not message text.
 - To discover claude.ai connectors and show manual off steps, kcal runs `claude mcp list` from your home folder at most once per startup-context remeasure interval (10 minutes by default). Claude Code may contact connector services and start configured MCP servers for health checks. kcal uses its HTTP timeout setting and never writes connector settings.
 - The one other upload is the Claude handoff button, only when you press it: one instruction file goes to Anthropic through your own Claude Code.

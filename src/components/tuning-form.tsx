@@ -81,6 +81,8 @@ const FIELDS: Record<TuningKey, FieldInfo> = {
   diagnoseUsageMaxMib: { unit: "mib", section: "scan" },
   diagnoseMinSessions: { unit: "count", section: "scan" },
   scopeMinUses: { unit: "count", section: "scan" },
+  updateCheckHours: { unit: "hours", section: "limits" },
+  updateDownloadTimeoutSecs: { unit: "seconds", section: "timeouts" },
   bytesPerToken: { unit: "bytes", section: "estimate" },
   lowPercent: { unit: "percent", section: "display" },
   recentBars: { unit: "count", section: "display" },

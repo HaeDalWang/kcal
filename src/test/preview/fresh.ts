@@ -21,10 +21,12 @@ const ALL: readonly Agent[] = ["claude", "codex", "kiro"];
 export function previewSettings(query: URLSearchParams): Settings {
   const raw = query.get("agents");
   const lang = query.get("lang");
+  const mode = query.get("mode");
   const picked = raw ? ALL.filter((a) => raw.split(",").includes(a)) : [...ALL];
   return {
     ...(settings as Settings),
     enabledAgents: picked,
+    ...(mode === "auto" ? { updateMode: mode } : {}),
     ...(lang === "en" || lang === "ko" ? { language: lang, resolvedLanguage: lang } : {}),
   };
 }

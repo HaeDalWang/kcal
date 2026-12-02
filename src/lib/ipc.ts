@@ -1,6 +1,6 @@
 // 프론트엔드가 Rust command·event를 쓰는 유일한 경로. 컴포넌트에서 invoke·listen을 직접 쓰지 않는다.
 // 코치 스위치는 `ipc-coach.ts`, 점검·Claude에게 맡기기 부분은 `ipc-checks.ts`에 두고 여기서 다시 내보낸다.
-// 타입은 src-tauri/src/usage/mod.rs, context/mod.rs, rate/mod.rs, metrics/mod.rs, health/mod.rs, settings.rs, tray.rs, coach/, lib.rs, error.rs와 짝을 이룬다. 계약을 바꾸면 양쪽과 테스트를 같이 고친다.
+// 타입은 src-tauri/src/usage/mod.rs, context/mod.rs, rate/mod.rs, metrics/mod.rs, health/mod.rs, settings.rs, updater.rs, tray.rs, coach/, lib.rs, error.rs와 짝을 이룬다. 계약을 바꾸면 양쪽과 테스트를 같이 고친다.
 import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
@@ -547,6 +547,10 @@ export type Tuning = {
   diagnoseMinSessions: number;
   /** 진단하기: 기간 안 사용이 이 횟수 이상일 때만 "프로젝트에서만 켜기"를 제안한다. */
   scopeMinUses: number;
+  /** 업데이트 조회 주기(시간). 시작 때 한 번 조회한 뒤 이만큼마다 다시 조회한다(0032). */
+  updateCheckHours: number;
+  /** 업데이트 파일을 내려받는 전체 제한(초). */
+  updateDownloadTimeoutSecs: number;
   sessionIdleHours: number;
   sessionChildCpuPercent: number;
   sessionProtectedFolders: string[];
@@ -569,11 +573,16 @@ export type TuningFieldSpec = {
 
 export type TrayIcon = "bars" | "percent" | "icon";
 
+/** Rust `settings::UpdateMode`. 기본 manual: 알리기만 하고 사용자가 누를 때 설치한다(0032). */
+export type UpdateMode = "auto" | "manual";
+
 /** Rust `settings::Settings`. */
 export type Settings = {
   /** 팝오버(탭·개요)와 트레이 값에 표시하고 조회하는 에이전트. `AGENTS` 순서, 1개 이상. */
   enabledAgents: Agent[];
   trayIcon: TrayIcon;
+  /** 새 버전을 받아 설치하는 방식. */
+  updateMode: UpdateMode;
   tuning: Tuning;
   /** tuning 필드별 범위·기본값. 설정 화면은 이 값으로만 검사·안내한다. */
   tuningSpec: TuningFieldSpec[];
@@ -616,12 +625,14 @@ export function setSettings(
   tuning?: Tuning,
   language?: LanguageChoice,
   trayIcon?: TrayIcon,
+  updateMode?: UpdateMode,
 ): Promise<Settings> {
   return invoke<Settings>("set_settings", {
     enabledAgents,
     ...(tuning && { tuning }),
     ...(language && { language }),
     ...(trayIcon && { trayIcon }),
+    ...(updateMode && { updateMode }),
   });
 }
 
@@ -636,6 +647,7 @@ export function onSettingsUpdated(handler: (settings: Settings) => void): Promis
 
 export * from "@/lib/ipc-coach";
 export * from "@/lib/ipc-checks";
+export * from "@/lib/ipc-update";
 
 /** Rust `fit_popover_height`가 받는 논리 px 범위. */
 export const POPOVER_HEIGHT_RANGE = { min: 100, max: 800 } as const;

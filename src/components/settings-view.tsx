@@ -3,6 +3,7 @@ import { ChevronLeft } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { CAPTION_CLASS, GROUP_CLASS, ROW_CLASS, TuningForm } from "@/components/tuning-form";
+import { UpdateSection } from "@/components/update-section";
 import { Checkbox } from "@/components/ui/checkbox";
 import { AGENT_LABEL } from "@/lib/agents";
 import { LANGUAGE_CHOICES, t, type LanguageChoice } from "@/lib/i18n";
@@ -18,6 +19,7 @@ import {
   type Settings,
   type Tuning,
   type TrayIcon,
+  type UpdateMode,
 } from "@/lib/ipc";
 
 type SettingsViewProps = {
@@ -91,9 +93,10 @@ export function SettingsView({ settings, onSaved, onBack }: SettingsViewProps) {
     tuning?: Tuning,
     language?: LanguageChoice,
     trayIcon?: TrayIcon,
+    updateMode?: UpdateMode,
   ) => {
     setIsSaving(true);
-    return setSettings(agents, tuning, language, trayIcon).then(
+    return setSettings(agents, tuning, language, trayIcon, updateMode).then(
       (saved) => {
         setIsSaving(false);
         onSaved(saved);
@@ -115,6 +118,9 @@ export function SettingsView({ settings, onSaved, onBack }: SettingsViewProps) {
     const next = AGENTS.filter((a) => (a === agent ? checked : enabled.includes(a)));
     report(save(next));
   };
+
+  const pickUpdateMode = (mode: UpdateMode) =>
+    report(save(enabled, undefined, undefined, undefined, mode));
 
   const pickLanguage = (language: LanguageChoice) => report(save(enabled, undefined, language));
 
@@ -247,6 +253,12 @@ export function SettingsView({ settings, onSaved, onBack }: SettingsViewProps) {
               </p>
             )}
           </div>
+          <UpdateSection
+            version={version}
+            mode={settings.updateMode}
+            isSaving={isSaving}
+            onPickMode={pickUpdateMode}
+          />
           {error && (
             <p role="alert" className="px-1.5 text-xs text-destructive">
               {error}

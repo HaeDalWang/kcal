@@ -43,6 +43,8 @@ export const DEFAULT_TUNING: Tuning = {
   diagnoseUsageMaxMib: 2048,
   diagnoseMinSessions: 10,
   scopeMinUses: 3,
+  updateCheckHours: 24,
+  updateDownloadTimeoutSecs: 600,
   sessionIdleHours: 24,
   sessionChildCpuPercent: 2,
   sessionProtectedFolders: [],

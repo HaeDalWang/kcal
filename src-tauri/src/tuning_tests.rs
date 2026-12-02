@@ -38,6 +38,8 @@ fn defaults_equal_the_former_constants() {
         (7, 30, 1)
     );
     assert_eq!(t.claude_handoff_timeout(), Duration::from_secs(300));
+    assert_eq!(t.update_check_interval(), Duration::from_secs(24 * 3600));
+    assert_eq!(t.update_download_timeout(), Duration::from_secs(600));
     assert_eq!(t.claude_handoff_min_remaining, 20);
     assert_eq!(
         (
@@ -444,4 +446,34 @@ fn diagnose_folder_count_has_a_default_and_rejects_out_of_range_values() {
             count
         );
     }
+}
+
+#[test]
+fn update_check_fields_are_range_checked() {
+    for (key, bad) in [
+        ("updateCheckHours", 0),
+        ("updateCheckHours", 721),
+        ("updateDownloadTimeoutSecs", 29),
+        ("updateDownloadTimeoutSecs", 3601),
+    ] {
+        assert_eq!(
+            Tuning::from_json(&json!({ key: bad })),
+            Tuning::default(),
+            "{key} = {bad}"
+        );
+    }
+    let kept =
+        Tuning::from_json(&json!({ "updateCheckHours": 720, "updateDownloadTimeoutSecs": 30 }));
+    assert_eq!(
+        kept.update_check_interval(),
+        Duration::from_secs(720 * 3600)
+    );
+    assert_eq!(kept.update_download_timeout(), Duration::from_secs(30));
+    let error = Tuning {
+        update_check_hours: 0,
+        ..Tuning::default()
+    }
+    .validate()
+    .unwrap_err();
+    assert!(error.contains("updateCheckHours"), "{error}");
 }
