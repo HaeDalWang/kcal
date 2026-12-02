@@ -6,11 +6,19 @@ import { ActivityRings, type Ring } from "@/components/activity-rings";
 import { HourlyChart } from "@/components/hourly-chart";
 import { measuredTitle } from "@/components/info-section";
 import { Button } from "@/components/ui/button";
-import { AGENT_COLOR, AGENT_DESCRIPTORS, AGENT_LABEL, hasFeature } from "@/lib/agents";
+import {
+  AGENT_COLOR,
+  AGENT_DESCRIPTORS,
+  AGENT_LABEL,
+  agentModelColor,
+  hasFeature,
+} from "@/lib/agents";
 import {
   busiestHour,
   dailyGoal,
   dayActivity,
+  dayModelShares,
+  type DailyModelShare,
   hourRangeText,
   isSameLocalDay,
   ringFraction,
@@ -34,6 +42,7 @@ export function dateText(day: Date): string {
 type AgentDay = {
   agent: Agent;
   activity: DayActivity;
+  models: DailyModelShare[];
   goal: number | null;
   /** Kiro는 크레딧, 나머지는 %. */
   isCredits: boolean;
@@ -60,6 +69,7 @@ function agentDays(
     return {
       agent,
       activity,
+      models: settings.enabledAgents.length === 1 ? dayModelShares(m?.hourly ?? [], day) : [],
       goal: dailyGoal(agent, settings.tuning, usage, day),
       isCredits,
       // `bars`는 로컬 구간 기록이다. 한도 조회 여부는 `AgentUsage.windows`로 판단한다.
@@ -80,7 +90,15 @@ function rings(values: readonly AgentDay[]): Ring[] {
   return values.flatMap((v) =>
     v.goal === null || v.isUnread || v.isPending
       ? []
-      : [{ agent: v.agent, fraction: ringFraction(v.activity.used, v.goal) }],
+      : [
+          {
+            agent: v.agent,
+            fraction: ringFraction(v.activity.used, v.goal),
+            ...(values.length === 1 && v.models.length > 1
+              ? { segments: v.models.map((m) => m.used / v.activity.used) }
+              : {}),
+          },
+        ],
   );
 }
 
@@ -245,58 +263,90 @@ function TodayCard({ values }: { values: readonly AgentDay[] }) {
             const isOver = v.goal !== null && v.activity.used > v.goal;
             const isQuiet = isEmpty || v.isPending;
             return (
-              <li
-                key={v.agent}
-                title={measuredTitle(ringsLabel([v], isEmpty))}
-                className="flex min-w-0 items-baseline gap-2"
-              >
-                <span className="flex w-16 shrink-0 items-center gap-1.5 text-sm font-medium">
-                  <span
-                    aria-hidden
-                    className="size-2 rounded-full"
-                    style={{ backgroundColor: AGENT_COLOR[v.agent] }}
-                  />
-                  {AGENT_LABEL[v.agent]}
-                </span>
-                {/* 기록이 없거나 아직 집계 전이면 큰 숫자 대신 조용한 글씨(확정된 0을 내지 않는다). */}
-                {isQuiet || v.isUnread ? (
-                  <>
-                    {!isEmpty && (
-                      <span className="text-lg leading-tight font-semibold text-muted-foreground">
-                        —
-                      </span>
-                    )}
-                    <span className="text-sm text-muted-foreground">
-                      {isEmpty
-                        ? t.common.noRecord
-                        : v.isUnread
-                          ? t.daily.limitUnread
-                          : t.daily.usagePending}
-                    </span>
-                  </>
-                ) : (
-                  <>
+              <li key={v.agent} className="flex min-w-0 flex-col gap-1">
+                <div
+                  title={measuredTitle(ringsLabel([v], isEmpty))}
+                  className="flex min-w-0 items-baseline gap-2"
+                >
+                  <span className="flex w-16 shrink-0 items-center gap-1.5 text-sm font-medium">
                     <span
-                      className={`text-lg leading-tight font-semibold tabular-nums ${isOver ? "text-warn" : ""}`}
-                    >
-                      {amount.format(v.activity.used)}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      {t.daily.unit(v.isCredits)}
-                    </span>
-                    {/* 넘침을 색만으로 알리지 않는다(6절 3). */}
-                    {isOver && (
-                      <span className="text-xs font-medium text-warn">{t.daily.over}</span>
-                    )}
-                  </>
-                )}
-                {/* 빈 날은 목표를 보이지 않는다(design.md 1절: 모르는 값은 줄 숨김). */}
-                {!isEmpty && (
-                  <span className="ml-auto text-xs text-muted-foreground tabular-nums">
-                    {v.goal === null
-                      ? t.daily.noMonthlyLimit
-                      : t.daily.goalLabel(t.daily.amount(amount.format(v.goal), v.isCredits))}
+                      aria-hidden
+                      className="size-2 rounded-full"
+                      style={{ backgroundColor: AGENT_COLOR[v.agent] }}
+                    />
+                    {AGENT_LABEL[v.agent]}
                   </span>
+                  {/* 기록이 없거나 아직 집계 전이면 큰 숫자 대신 조용한 글씨(확정된 0을 내지 않는다). */}
+                  {isQuiet || v.isUnread ? (
+                    <>
+                      {!isEmpty && (
+                        <span className="text-lg leading-tight font-semibold text-muted-foreground">
+                          —
+                        </span>
+                      )}
+                      <span className="text-sm text-muted-foreground">
+                        {isEmpty
+                          ? t.common.noRecord
+                          : v.isUnread
+                            ? t.daily.limitUnread
+                            : t.daily.usagePending}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span
+                        className={`text-lg leading-tight font-semibold tabular-nums ${isOver ? "text-warn" : ""}`}
+                      >
+                        {amount.format(v.activity.used)}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {t.daily.unit(v.isCredits)}
+                      </span>
+                      {/* 넘침을 색만으로 알리지 않는다(6절 3). */}
+                      {isOver && (
+                        <span className="text-xs font-medium text-warn">{t.daily.over}</span>
+                      )}
+                    </>
+                  )}
+                  {/* 빈 날은 목표를 보이지 않는다(design.md 1절: 모르는 값은 줄 숨김). */}
+                  {!isEmpty && (
+                    <span className="ml-auto text-xs text-muted-foreground tabular-nums">
+                      {v.goal === null
+                        ? t.daily.noMonthlyLimit
+                        : t.daily.goalLabel(t.daily.amount(amount.format(v.goal), v.isCredits))}
+                    </span>
+                  )}
+                </div>
+                {values.length === 1 && !isQuiet && !v.isUnread && v.models.length > 0 && (
+                  <ul
+                    className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground"
+                    aria-label={t.daily.modelEstimate}
+                  >
+                    {v.models.map((m, i) => (
+                      <li
+                        key={m.model ?? "other"}
+                        className="flex min-w-0 items-baseline gap-1.5 tabular-nums"
+                        title={t.daily.modelEstimate}
+                      >
+                        <span
+                          aria-hidden
+                          className="size-2 shrink-0 self-center rounded-full"
+                          style={{ backgroundColor: agentModelColor(v.agent, i, v.models.length) }}
+                        />
+                        <span className="min-w-0 truncate">
+                          {m.model === null
+                            ? t.health.otherModels
+                            : m.model === "unknown"
+                              ? t.health.unknownModel
+                              : m.model}
+                        </span>
+                        <span className="ml-auto shrink-0">
+                          {amount.format(m.used)}
+                          {v.isCredits ? ` ${t.daily.unit(true)}` : "%p"} · {t.daily.estimated}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
                 )}
               </li>
             );

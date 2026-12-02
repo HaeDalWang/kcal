@@ -199,6 +199,8 @@ export const en: Messages = {
       `${caption}. Sessions that span several 5-hour windows can pass 100%.`,
   },
   daily: {
+    estimated: "Estimated",
+    modelEstimate: "Estimated usage allocated by hourly input token share",
     date: (day) => dateText.format(day),
     weekday: (day) => weekday.format(day),
     amount: (value, isCredits) => (isCredits ? `${value} credits` : `${value}%`),

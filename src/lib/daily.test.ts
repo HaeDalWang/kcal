@@ -4,6 +4,7 @@ import {
   busiestHour,
   dailyGoal,
   dayActivity,
+  dayModelShares,
   hourRangeText,
   recentDays,
   ringFraction,
@@ -86,4 +87,59 @@ describe("daily activity", () => {
     expect(hourRangeText(11)).toBe("오전 11:00–오후 12:00");
     expect(hourRangeText(23)).toBe("오후 11:00–오전 12:00");
   });
+});
+
+it("allocates each hour by input tokens, includes missing usage as unknown and folds fourth model into other", () => {
+  const day = new Date(2026, 10, 6);
+  const hourly = [
+    {
+      ...bucket(6, 9, 2, 4),
+      models: [
+        { model: "a", tokens: 30 },
+        { model: "b", tokens: 10 },
+      ],
+    },
+    { ...bucket(6, 10, 1, 6), models: [{ model: "b", tokens: 1 }] },
+    bucket(6, 11, 1, 2),
+    {
+      ...bucket(6, 12, 1, 1),
+      models: [
+        { model: "c", tokens: 1 },
+        { model: "d", tokens: 1 },
+      ],
+    },
+    { ...bucket(5, 12, 1, 99), models: [{ model: "outside", tokens: 1 }] },
+  ];
+  expect(dayModelShares(hourly, day)).toEqual([
+    { model: "b", used: 7 },
+    { model: "a", used: 3 },
+    { model: "unknown", used: 2 },
+    { model: null, used: 1 },
+  ]);
+  expect(dayModelShares([bucket(6, 9, 1, 3)], day)).toEqual([]);
+  expect(
+    dayModelShares([{ ...bucket(6, 9, 1, 3), models: [{ model: "unknown", tokens: 1 }] }], day),
+  ).toEqual([]);
+});
+
+it("keeps deterministic model ties and ignores invalid token weights", () => {
+  expect(
+    dayModelShares(
+      [
+        {
+          ...bucket(6, 9, 2, 2),
+          models: [
+            { model: "b", tokens: 1 },
+            { model: "a", tokens: 1 },
+            { model: "bad", tokens: Number.NaN },
+            { model: "zero", tokens: 0 },
+          ],
+        },
+      ],
+      new Date(2026, 10, 6),
+    ),
+  ).toEqual([
+    { model: "a", used: 1 },
+    { model: "b", used: 1 },
+  ]);
 });

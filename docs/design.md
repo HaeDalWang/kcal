@@ -25,6 +25,7 @@ UI를 바꾸기 전에 읽는다. **지금 디자인 규칙의 원본은 이 파
 
 - `index.css`의 `:root`·`.dark`: shadcn neutral 토큰 + `--agent-claude`(테라코타)·`--agent-codex`(에메랄드)·`--agent-kiro`(보라)·`--warn`(호박). 새 색은 결정 기록 없이 더하지 않는다.
 - 에이전트 색은 `agent-metrics.tsx`의 `AGENT_COLOR` 하나로 쓴다(막대·다이얼·탭·링·그래프).
+- 단일 에이전트 일일 링의 모델 조각은 `AGENT_COLOR`를 `--foreground`와 섞은 최대 4단계(에이전트 색 70/80/90/100%, 진함→옅음)를 쓰고 가장 옅은 조각도 12% 트랙 대비 3:1을 지킨다. 모델 줄에는 "추정"과 `%p`(Kiro는 크레딧)를 명시한다(0015, 2026-12-02 사용자 요청 예외).
 - 남은 %가 `lowPercent` 이하면 에이전트 색 대신 `destructive`. 부족·넘침은 `--warn`.
 - `destructive`(빨강)는 `lowPercent` 이하와 진짜 실패에만 쓴다. 설치·로그인·허용처럼 사용자가 할 일은 `text-muted-foreground` + `Info` 아이콘이다(`StateText kind="setup"`). 요일(일요일 포함)은 빨갛게 하지 않는다.
 

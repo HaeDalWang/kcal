@@ -4,7 +4,7 @@
 //! - Claude: 요청 수·캐시는 `~/.claude/projects/**/*.jsonl`의 assistant `usage` 숫자, 막대는 한도 기록.
 //! - Kiro: 5시간 한도가 없어 최근 5시간 질문 수와 하루(24시간) 단위 크레딧.
 //!
-//! 로그에서는 숫자(토큰 수, timestamp)와 `message.id`만 꺼낸다. 메시지 본문은 저장·로그·IPC로 내보내지 않는다.
+//! 로그에서는 숫자(토큰 수, timestamp)·모델 이름·`message.id`만 꺼낸다. 메시지 본문은 저장·로그·IPC로 내보내지 않는다.
 //! 마지막 결과를 `cache::Cache`에 두고 즉시 돌려주며, 오래되면 뒤에서 다시 계산해 `metrics-updated` event로 보낸다.
 //! TS 쪽 짝은 `src/lib/ipc.ts`의 같은 이름 타입.
 
@@ -50,6 +50,14 @@ pub struct UsageBar {
     pub is_current: bool,
 }
 
+/// 캐시를 포함한 모델별 입력 토큰. 누락 모델은 unknown.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ModelTokens {
+    pub model: String,
+    pub tokens: f64,
+}
+
 /// 한 시간(UTC 정시부터) 동안의 활동. 대시보드가 지역 날짜로 묶는다(0015).
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -60,6 +68,8 @@ pub struct HourBucket {
     pub requests: u64,
     /// 쓴 양. 단위는 `AgentMetrics.bar_unit`: percent = 주간(7d) 한도 %p 증가분, credits = 크레딧.
     pub used: f64,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub models: Vec<ModelTokens>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -189,6 +199,7 @@ fn hourly(now: f64, days: u64, requests: &[f64], used: &[(f64, f64)]) -> Vec<Hou
             starts_at: at(start + i as f64 * HOUR_SECS),
             requests: 0,
             used: 0.0,
+            models: Vec::new(),
         })
         .collect();
     for i in requests.iter().filter_map(|&ts| slot(ts)) {
@@ -197,6 +208,36 @@ fn hourly(now: f64, days: u64, requests: &[f64], used: &[(f64, f64)]) -> Vec<Hou
     for &(ts, amount) in used {
         if let Some(i) = slot(ts) {
             buckets[i].used += amount;
+        }
+    }
+    buckets
+}
+
+/// 이미 중복 제거한 요청의 모델별 입력을 같은 UTC 버킷에 더한다.
+fn with_models<'a>(
+    mut buckets: Vec<HourBucket>,
+    now: f64,
+    inputs: impl IntoIterator<Item = (f64, Option<&'a str>, f64)>,
+) -> Vec<HourBucket> {
+    let Some(first) = buckets.first() else {
+        return buckets;
+    };
+    let start = unix_secs(first.starts_at);
+    for (ts, model, tokens) in inputs {
+        if ts < start || ts > now || !ts.is_finite() || !tokens.is_finite() || tokens <= 0.0 {
+            continue;
+        }
+        let Some(bucket) = buckets.get_mut(((ts - start) / HOUR_SECS) as usize) else {
+            continue;
+        };
+        let model = model.filter(|m| !m.trim().is_empty()).unwrap_or("unknown");
+        if let Some(entry) = bucket.models.iter_mut().find(|m| m.model == model) {
+            entry.tokens += tokens;
+        } else {
+            bucket.models.push(ModelTokens {
+                model: model.to_owned(),
+                tokens,
+            });
         }
     }
     buckets
@@ -314,6 +355,36 @@ mod tests {
     const H: f64 = 3600.0;
 
     #[test]
+    fn hourly_models_sum_inputs_and_keep_unknown_without_future_requests() {
+        let buckets = with_models(
+            hourly(7200.0, 0, &[], &[]),
+            7200.0,
+            [
+                (3600.0, Some("a"), 10.0),
+                (3700.0, Some("a"), 20.0),
+                (3800.0, None, 5.0),
+                (7300.0, Some("future"), 9.0),
+                (3900.0, Some("invalid"), f64::NAN),
+            ],
+        );
+        let models = &buckets[buckets.len() - 2].models;
+        assert_eq!(
+            models,
+            &vec![
+                ModelTokens {
+                    model: "a".into(),
+                    tokens: 30.0
+                },
+                ModelTokens {
+                    model: "unknown".into(),
+                    tokens: 5.0
+                }
+            ]
+        );
+        assert!(buckets.last().unwrap().models.is_empty());
+    }
+
+    #[test]
     fn groups_resets_within_tolerance_and_keeps_the_peak() {
         let got = windows(
             vec![(10.0 * H + 18.0, 30.0), (10.0 * H, 12.0), (15.0 * H, 4.0)],
@@ -373,6 +444,7 @@ mod tests {
                 starts_at: OffsetDateTime::UNIX_EPOCH,
                 requests: 2,
                 used: 0.5,
+                models: Vec::new(),
             }],
         })
         .unwrap();

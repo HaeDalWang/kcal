@@ -292,6 +292,9 @@ export type UsageBar = {
   isCurrent: boolean;
 };
 
+/** Rust `metrics::ModelTokens`. 캐시 포함 입력 토큰. */
+export type ModelTokens = { model: string; tokens: number };
+
 /** Rust `metrics::HourBucket`. 한 시간(UTC 정시부터)의 활동. 지역 날짜로 묶는 것은 프론트(`src/lib/daily.ts`)가 한다. */
 export type HourBucket = {
   /** 시간 시작(RFC 3339, UTC 정시). */
@@ -300,6 +303,8 @@ export type HourBucket = {
   requests: number;
   /** 쓴 양. `barUnit`이 percent면 주간(7d) 한도 %p 증가분, credits면 크레딧. */
   used: number;
+  /** 이전 스냅샷에는 없을 수 있다. */
+  models?: ModelTokens[];
 };
 
 /** Rust `metrics::AgentMetrics`. 값을 모르면 null(화면은 그 줄을 숨긴다). */

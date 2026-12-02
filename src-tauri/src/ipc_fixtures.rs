@@ -298,6 +298,7 @@ fn metrics_snapshot_matches_fixture() {
         starts_at: datetime!(2026-11-04 11:00 UTC),
         requests,
         used,
+        models: Vec::new(),
     };
     check(
         "metrics-snapshot",

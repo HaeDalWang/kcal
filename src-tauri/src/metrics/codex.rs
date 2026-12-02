@@ -5,7 +5,7 @@ use std::path::Path;
 
 use super::{
     AgentMetrics, BarUnit, DAY_SECS, HourBucket, current, hourly, hourly_start, modified_secs,
-    percent_bars, ratio, weekly_increments, windows,
+    percent_bars, ratio, weekly_increments, windows, with_models,
 };
 use crate::rate::codex::{self as rollout, Event};
 use crate::tuning::Tuning;
@@ -18,7 +18,17 @@ pub fn metrics(home: &Path, now: f64, tuning: &Tuning) -> AgentMetrics {
         .into_iter()
         .filter(|f| modified_secs(f).is_some_and(|m| m >= cut))
         .collect();
-    from_events(&rollout::events(&files), now, tuning)
+    let attributed = rollout::attributed_events(&files);
+    let events: Vec<_> = attributed.iter().map(|(e, _)| e.clone()).collect();
+    let mut result = from_events(&events, now, tuning);
+    result.hourly = with_models(
+        result.hourly,
+        now,
+        attributed
+            .iter()
+            .map(|(e, a)| (e.ts, a.model.as_deref(), e.input)),
+    );
+    result
 }
 
 /// 중복을 지운 이벤트(`rollout::events`)에서 지표를 낸다.
@@ -94,6 +104,36 @@ mod tests {
             weekly_used_percent: None,
             weekly_resets_at: None,
         }
+    }
+
+    #[test]
+    fn hourly_models_reuse_attributed_turn_context_and_deduplicated_inputs() {
+        use crate::context::fsutil::testing::TempDir;
+        use serde_json::json;
+        let home = TempDir::new("metrics-codex-models");
+        let now = time::OffsetDateTime::now_utc();
+        let ts = now
+            .format(&time::format_description::well_known::Rfc3339)
+            .unwrap();
+        let event = json!({"type":"event_msg", "timestamp":ts, "payload":{
+        "type":"token_count", "info":{
+            "total_token_usage":{"input_tokens":100,"cached_input_tokens":20,"output_tokens":1},
+            "last_token_usage":{"input_tokens":100,"cached_input_tokens":20,"output_tokens":1}
+        }, "rate_limits":{"limit_id":"codex","primary":{"used_percent":1,"resets_at":now.unix_timestamp()+3600}}}})
+        .to_string();
+        home.write(".codex/sessions/rollout-models.jsonl", &format!(
+            "{{\"type\":\"turn_context\",\"payload\":{{\"model\":\"model-a\"}}}}\n{event}\n{event}"));
+        let got = metrics(
+            home.path(),
+            super::super::unix_secs(now),
+            &Tuning::default(),
+        );
+        let models: Vec<_> = got.hourly.iter().flat_map(|b| &b.models).collect();
+        assert_eq!(models.len(), 1);
+        assert_eq!(
+            (models[0].model.as_str(), models[0].tokens),
+            ("model-a", 100.0)
+        );
     }
 
     #[test]

@@ -53,6 +53,37 @@ export function dayActivity(hourly: readonly HourBucket[], day: Date): DayActivi
   return { used, requests };
 }
 
+/** 시간별 쓴 양을 그 시간의 입력 토큰 비중으로 배분한 추정값. null 모델은 기타. */
+export type DailyModelShare = { model: string | null; used: number };
+
+export function dayModelShares(hourly: readonly HourBucket[], day: Date): DailyModelShare[] {
+  const buckets = hourly.filter((b) => isSameLocalDay(new Date(b.startsAt), day));
+  const valid = (tokens: number) => Number.isFinite(tokens) && tokens > 0;
+  // 모델 정보가 전혀 없는 기록(Kiro·이전 스냅샷)은 기존 단색 링을 유지한다.
+  if (!buckets.some((b) => b.models?.some((m) => m.model !== "unknown" && valid(m.tokens)))) {
+    return [];
+  }
+  const shares = new Map<string, number>();
+  for (const bucket of buckets) {
+    if (!Number.isFinite(bucket.used) || bucket.used <= 0) continue;
+    const models = (bucket.models ?? []).filter((m) => valid(m.tokens));
+    const total = models.reduce((sum, m) => sum + m.tokens, 0);
+    if (total === 0) {
+      shares.set("unknown", (shares.get("unknown") ?? 0) + bucket.used);
+      continue;
+    }
+    for (const { model, tokens } of models) {
+      const name = model.trim() || "unknown";
+      shares.set(name, (shares.get(name) ?? 0) + (bucket.used * tokens) / total);
+    }
+  }
+  const sorted = [...shares].sort(([a, x], [b, y]) => y - x || (a < b ? -1 : a > b ? 1 : 0));
+  const top: DailyModelShare[] = sorted.slice(0, 3).map(([model, used]) => ({ model, used }));
+  if (sorted.length > 3)
+    top.push({ model: null, used: sorted.slice(3).reduce((sum, [, n]) => sum + n, 0) });
+  return top;
+}
+
 /** 그 달의 일수. */
 export function daysInMonth(day: Date): number {
   return new Date(day.getFullYear(), day.getMonth() + 1, 0).getDate();

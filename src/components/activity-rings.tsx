@@ -1,11 +1,13 @@
 // 동심원 링(docs/decisions/0015). 바깥부터 주어진 순서로 하나씩, 채움 = 오늘 쓴 양 ÷ 하루 몫(넘치면 꽉 찬 링).
-import { AGENT_COLOR } from "@/lib/agents";
+import { AGENT_COLOR, agentModelColor } from "@/lib/agents";
 import type { Agent } from "@/lib/ipc";
 
 export type Ring = {
   agent: Agent;
   /** 0~1. */
   fraction: number;
+  /** 채워진 호 안에서 각 모델이 차지하는 비율. 합 = 1. */
+  segments?: readonly number[];
 };
 
 /** 트랙에 섞는 에이전트 색 비율(%). 채움과 트랙 대비 3:1 이상(0019, 라이트 claude 3.10 · codex 3.02). */
@@ -55,10 +57,31 @@ export function ActivityRings({ rings, size, stroke, gap, label, className }: Pr
         // 둥근 끝은 양쪽으로 굵기의 반씩 더 그린다. 호가 굵기 2배보다 짧으면 실제보다 큰 구슬로 보이므로
         // 각진 끝으로 그려 길이가 값 그대로 보이게 한다.
         const isShort = ring.fraction * 2 * Math.PI * radius < stroke * 2;
+        const segments =
+          rings.length === 1 && (ring.segments?.length ?? 0) > 1 ? ring.segments : undefined;
+        let offset = 0;
         return (
           <g key={ring.agent} fill="none" strokeWidth={stroke}>
             <circle cx={center} cy={center} r={radius} stroke={trackColor(ring.agent)} />
-            {ring.fraction > 0 && (
+            {ring.fraction > 0 &&
+              segments?.map((share, index) => {
+                const length = share * ring.fraction * 100;
+                const start = offset;
+                offset += length;
+                return (
+                  <circle
+                    key={index}
+                    cx={center}
+                    cy={center}
+                    r={radius}
+                    stroke={agentModelColor(ring.agent, index, segments.length)}
+                    pathLength={100}
+                    strokeDasharray={`${length} 100`}
+                    strokeDashoffset={-start}
+                  />
+                );
+              })}
+            {ring.fraction > 0 && !segments && (
               <circle
                 cx={center}
                 cy={center}
