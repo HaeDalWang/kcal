@@ -298,11 +298,13 @@ pub fn restart_for_update(app: AppHandle) -> Result<(), AppError> {
         let mut staged = state.staged();
         (staged.update.clone(), staged.bytes.take())
     };
-    if let (Some(update), Some(bytes)) = (update, bytes) {
-        update.install(&bytes).map_err(|error| {
-            eprintln!("kcal: 업데이트 설치 실패: {error}");
-            AppError::Internal
-        })?;
+    if let (Some(update), Some(bytes)) = (update, bytes)
+        && let Err(error) = update.install(&bytes)
+    {
+        // 설치 파일을 되돌려 둔다. 버리면 다음 "지금 재시작"이 설치 없이 옛 버전으로 다시 켠다.
+        eprintln!("kcal: 업데이트 설치 실패: {error}");
+        state.staged().bytes = Some(bytes);
+        return Err(AppError::Internal);
     }
     app.restart()
 }
