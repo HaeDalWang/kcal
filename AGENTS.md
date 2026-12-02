@@ -38,7 +38,7 @@ Tauri 2 + React + TypeScript 데스크톱 앱 템플릿 (macOS, Windows).
 ## 성능 원칙
 
 - 유휴 상태에서 CPU를 쓰지 않는다. polling, `setInterval`, 상시 animation loop를 금지한다. 갱신은 이벤트(Tauri event, 사용자 입력)로 한다.
-  - 예외: 한도 조회·정기 검진 타이머(Rust 쪽 한정). 범위는 `docs/decisions/0003-product-scope.md` "주기 측정".
+  - 예외: 한도 조회·정기 검진 타이머, 업데이트 조회(시작 때 1회 + `updateCheckHours`마다, Rust 쪽 한정). 범위는 `docs/decisions/0003-product-scope.md` "주기 측정"과 `docs/decisions/0032-auto-update.md`.
 - 메인 UI 스레드를 막지 않는다. 무거운 연산은 Rust `async` command(필요하면 `tauri::async_runtime::spawn_blocking`)에서 한다.
 - React 리렌더링을 최소화한다. 상태는 쓰는 곳 가까이 두고, 전역 store 라이브러리를 기본으로 넣지 않는다.
 - 불필요한 라이브러리, 런타임, 백그라운드 프로세스를 추가하지 않는다.

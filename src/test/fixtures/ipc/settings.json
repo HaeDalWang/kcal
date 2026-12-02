@@ -54,7 +54,9 @@
     "sessionIdleHours": 24,
     "sessionProtectedFolders": [],
     "shapeSessionsToSearch": 5,
-    "topSessions": 3
+    "topSessions": 3,
+    "updateCheckHours": 24,
+    "updateDownloadTimeoutSecs": 600
   },
   "tuningSpec": [
     {
@@ -338,6 +340,20 @@
       "min": 1.0
     },
     {
+      "default": 24.0,
+      "isInteger": true,
+      "key": "updateCheckHours",
+      "max": 720.0,
+      "min": 1.0
+    },
+    {
+      "default": 600.0,
+      "isInteger": true,
+      "key": "updateDownloadTimeoutSecs",
+      "max": 3600.0,
+      "min": 30.0
+    },
+    {
       "default": 0.7,
       "isInteger": false,
       "key": "advanced.goodR2",
@@ -386,5 +402,6 @@
       "max": 0.95,
       "min": 0.05
     }
-  ]
+  ],
+  "updateMode": "manual"
 }

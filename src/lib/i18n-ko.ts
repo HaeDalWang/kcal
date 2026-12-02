@@ -25,6 +25,32 @@ export const ko = {
     settings: "설정…",
     quit: "종료",
   },
+  update: {
+    title: "업데이트",
+    mode: "업데이트 방식",
+    modeOptions: { manual: "수동", auto: "자동" },
+    modeHint: {
+      manual: "새 버전이 있으면 알려 드려요. 눌러야 설치해요.",
+      auto: "새 버전을 받아 설치해요. 다시 시작하면 적용돼요.",
+    },
+    version: "현재 버전",
+    check: "지금 확인",
+    checking: "확인 중…",
+    neverChecked: "아직 확인하지 못했어요.",
+    upToDate: (at: string) => `최신 버전이에요 · 마지막 확인 ${at}`,
+    available: (version: string) => `v${version} 있음`,
+    install: "설치",
+    installing: "설치 중…",
+    downloading: (version: string) => `v${version} 받는 중…`,
+    ready: (version: string) => `v${version} 설치함`,
+    restart: "지금 재시작",
+    lastChecked: (at: string) => `마지막 확인 ${at}`,
+    /** `Date.getTime()` 값을 "11월 5일 14:03"으로. */
+    time: (ms: number) => {
+      const date = new Date(ms);
+      return `${monthDay(ms)} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    },
+  },
   state: { loading: "불러오는 중…", noValue: "값 없음" },
   info: {
     estimated: "예상: 기록으로 계산한 값",
@@ -828,6 +854,8 @@ export const ko = {
         label: "자식 프로세스 CPU 기준",
         hint: "이 값 이상이면 세션을 끄지 않아요",
       },
+      updateCheckHours: { label: "새 버전 확인 주기", hint: "시작할 때도 한 번 확인해요" },
+      updateDownloadTimeoutSecs: { label: "새 버전 받기 제한" },
       scopeMinUses: {
         label: "프로젝트에서만 켜기를 권하는 데 필요한 사용 횟수",
         hint: "이보다 적으면 자주 쓰는지 알 수 없어요",

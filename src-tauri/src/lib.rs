@@ -13,6 +13,7 @@ mod sessions;
 mod settings;
 mod tray;
 mod tuning;
+mod updater;
 mod usage;
 
 use tauri::{AppHandle, Manager};
@@ -37,7 +38,10 @@ pub fn run() {
     let autostart = tauri_plugin_autostart::Builder::new();
     #[cfg(target_os = "macos")]
     let autostart = autostart.macos_launcher(tauri_plugin_autostart::MacosLauncher::LaunchAgent);
-    let builder = tauri::Builder::default().plugin(autostart.build());
+    // 업데이터는 Rust command(`updater.rs`)로만 쓴다. 플러그인 command는 capability에 열지 않는다(0032).
+    let builder = tauri::Builder::default()
+        .plugin(autostart.build())
+        .plugin(tauri_plugin_updater::Builder::new().build());
 
     // 개발 전용 MCP bridge. debug 빌드 + `mcp` feature일 때만 컴파일된다.
     // 기본 bind는 0.0.0.0이라 반드시 loopback으로 고정한다(docs/decisions/0001).
@@ -50,6 +54,7 @@ pub fn run() {
     );
 
     builder
+        .manage(updater::UpdateState::default())
         .manage(usage::UsageState::default())
         .manage(rate::RatesState::default())
         .manage(context::ContextState::default())
@@ -90,6 +95,10 @@ pub fn run() {
             settings::get_settings,
             settings::set_settings,
             settings::set_ui_language,
+            updater::get_update_status,
+            updater::check_update,
+            updater::install_update,
+            updater::restart_for_update,
             tray::fit_popover_height,
             tray::open_dashboard,
             tray::quit_app
@@ -107,6 +116,7 @@ pub fn run() {
                 tray::show_once(app.handle());
             }
             usage::schedule::start(app.handle().clone(), tray::update);
+            updater::start(app.handle().clone());
             // 첫 화면이 기다리지 않게 환율·컨텍스트·지표를 뒤에서 한 번 미리 계산한다(타이머 아님).
             rate::prewarm(app.handle().clone(), false);
             context::prewarm(app.handle().clone(), false);

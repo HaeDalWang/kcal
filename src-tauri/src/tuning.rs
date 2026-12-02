@@ -85,6 +85,10 @@ const DIAGNOSE_USAGE_FILES_RANGE: RangeInclusive<usize> = 1..=10_000;
 const DIAGNOSE_USAGE_MAX_MIB_RANGE: RangeInclusive<u64> = 16..=65_536;
 const DIAGNOSE_MIN_SESSIONS_RANGE: RangeInclusive<usize> = 0..=1_000;
 const SCOPE_MIN_USES_RANGE: RangeInclusive<usize> = 1..=1_000;
+/// 업데이트 조회 주기(0032). 하루 한 번이 기본이고 최대 30일.
+const UPDATE_CHECK_HOURS_RANGE: RangeInclusive<u64> = 1..=720;
+/// 업데이트 내려받기 전체 제한. 느린 회선에서 수십 MB를 받을 수 있게 조회(`httpTimeoutSecs`)와 따로 둔다.
+const UPDATE_DOWNLOAD_TIMEOUT_SECS_RANGE: RangeInclusive<u64> = 30..=3600;
 
 /// 필드 하나의 범위(양 끝 포함)·기본값. 값은 저장 단위(초·바이트 등). TS 짝은 `ipc.ts`의 `TuningFieldSpec`.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
@@ -246,6 +250,10 @@ pub struct Tuning {
     pub diagnose_min_sessions: usize,
     /// 진단하기: 기간 안 사용 횟수가 이 수 이상일 때만 "프로젝트에서만 켜기"를 제안한다(1~1000). 적은 횟수는 자주 쓰는지 알 수 없다.
     pub scope_min_uses: usize,
+    /// 업데이트 조회(0032): 시작 때 한 번 한 뒤 이 시간(시간)마다 다시 조회한다. 조회마다 현재 값을 읽는다.
+    pub update_check_hours: u64,
+    /// 업데이트 파일을 내려받는 전체 제한(초).
+    pub update_download_timeout_secs: u64,
     pub session_idle_hours: u64,
     pub session_child_cpu_percent: f64,
     pub session_protected_folders: Vec<String>,
@@ -293,6 +301,8 @@ impl Default for Tuning {
             diagnose_usage_max_mib: 2048,
             diagnose_min_sessions: 10,
             scope_min_uses: 3,
+            update_check_hours: 24,
+            update_download_timeout_secs: 10 * MINUTE,
             session_idle_hours: 24,
             session_child_cpu_percent: 2.0,
             session_protected_folders: Vec::new(),
@@ -342,13 +352,21 @@ impl Tuning {
         Duration::from_secs(self.kiro_timeout_secs)
     }
 
+    pub fn update_check_interval(&self) -> Duration {
+        Duration::from_secs(self.update_check_hours * 60 * MINUTE)
+    }
+
+    pub fn update_download_timeout(&self) -> Duration {
+        Duration::from_secs(self.update_download_timeout_secs)
+    }
+
     pub fn claude_handoff_timeout(&self) -> Duration {
         Duration::from_secs(self.claude_handoff_timeout_secs)
     }
 
     /// 필드마다 (spec, 범위 안인가). `spec.default`에는 `self`의 값이 들어간다(`spec()`은 기본값으로 부른다).
     /// 검증과 화면용 spec이 이 표 하나를 쓴다. `good_r2 < range_r2`이면 두 필드 모두 범위 밖이다.
-    fn fields(&self) -> [(TuningFieldSpec, bool); 47] {
+    fn fields(&self) -> [(TuningFieldSpec, bool); 49] {
         let a = &self.advanced;
         let r2_order = a.good_r2 >= a.range_r2;
         let (good_r2, good_ok) = field("advanced.goodR2", a.good_r2, &R2_RANGE);
@@ -522,6 +540,16 @@ impl Tuning {
                 &DIAGNOSE_RECENT_FOLDERS_RANGE,
             ),
             field("scopeMinUses", self.scope_min_uses, &SCOPE_MIN_USES_RANGE),
+            field(
+                "updateCheckHours",
+                self.update_check_hours,
+                &UPDATE_CHECK_HOURS_RANGE,
+            ),
+            field(
+                "updateDownloadTimeoutSecs",
+                self.update_download_timeout_secs,
+                &UPDATE_DOWNLOAD_TIMEOUT_SECS_RANGE,
+            ),
             (good_r2, good_ok && r2_order),
             (range_r2, range_ok && r2_order),
             field(

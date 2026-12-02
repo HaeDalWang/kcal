@@ -11,6 +11,7 @@ function settingsWith(tuning: Tuning = DEFAULT_TUNING, enabledAgents: Agent[] = 
   return {
     enabledAgents,
     trayIcon: "bars",
+    updateMode: "manual",
     tuning,
     tuningSpec: TUNING_SPEC,
     reason: null,

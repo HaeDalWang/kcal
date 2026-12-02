@@ -403,12 +403,26 @@ fn health_report_matches_fixture() {
 }
 
 #[test]
+fn update_status_matches_fixture() {
+    use crate::updater::{Phase, UpdateStatus};
+    check(
+        "update-status",
+        &UpdateStatus {
+            phase: Phase::Available,
+            version: Some("9.9.9".into()),
+            checked_at: Some("2026-11-05T00:00:00Z".into()),
+        },
+    );
+}
+
+#[test]
 fn settings_matches_fixture() {
     check(
         "settings",
         &Settings {
             enabled_agents: vec![Agent::Claude, Agent::Kiro],
             tray_icon: crate::settings::TrayIcon::Bars,
+            update_mode: crate::settings::UpdateMode::Manual,
             reason: Some("synthetic reason".into()),
             ..Settings::default()
         },

@@ -1,4 +1,12 @@
-import { LayoutDashboard, Power, RefreshCw, Settings, Stethoscope } from "lucide-react";
+import {
+  Download,
+  LayoutDashboard,
+  Power,
+  RefreshCw,
+  RotateCw,
+  Settings,
+  Stethoscope,
+} from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { SettingsView } from "@/components/settings-view";
@@ -11,14 +19,18 @@ import {
   fitPopoverHeight,
   getChecks,
   getSwitches,
+  installUpdate,
   openDashboard,
   quitApp,
   refreshAll,
+  restartForUpdate,
   type CoachCheck,
   type CoachSwitch,
+  type UpdateStatus,
 } from "@/lib/ipc";
 import { Separator } from "@/components/ui/separator";
 import { useSettings } from "@/lib/use-settings";
+import { useUpdateStatus } from "@/lib/use-update-status";
 
 const IS_MAC = navigator.userAgent.includes("Mac");
 const hint = (key: string) => (IS_MAC ? `⌘${key}` : `Ctrl+${key}`);
@@ -46,6 +58,39 @@ function MenuLabel({
       {badge}
       {shortcut && <span className="ml-auto text-[14px] text-muted-foreground">{shortcut}</span>}
     </>
+  );
+}
+
+/** 새 버전 줄: 찾음 = "vX 있음 · 설치", 받는 중 = 글자만, 설치함 = "지금 재시작". */
+function UpdateItem({
+  status,
+  onInstall,
+  onRestart,
+}: {
+  status: UpdateStatus;
+  onInstall: () => void;
+  onRestart: () => void;
+}) {
+  const version = status.version ?? "";
+  if (status.phase === "ready") {
+    return (
+      <button type="button" onClick={onRestart} className={MENU_ITEM}>
+        <MenuLabel icon={<RotateCw />} label={`${t.update.ready(version)} · ${t.update.restart}`} />
+      </button>
+    );
+  }
+  const isDownloading = status.phase === "downloading";
+  return (
+    <button type="button" onClick={onInstall} disabled={isDownloading} className={MENU_ITEM}>
+      <MenuLabel
+        icon={<Download />}
+        label={
+          isDownloading
+            ? t.update.downloading(version)
+            : `${t.update.available(version)} · ${t.update.install}`
+        }
+      />
+    </button>
   );
 }
 
@@ -90,6 +135,7 @@ type View = "usage" | "settings";
 export function App() {
   const ref = useRef<HTMLDivElement>(null);
   const { settings, setSettings, error: settingsError } = useSettings();
+  const [updateStatus, setUpdateStatus] = useUpdateStatus();
   const [actionError, setActionError] = useState<string | null>(null);
   const [view, setView] = useState<View>("usage");
   // 설정에서 돌아오면 메뉴의 "설정" 버튼이 새로 그려진다. 키보드 사용자를 그 자리로 돌려보낸다.
@@ -206,6 +252,14 @@ export function App() {
                 badge={hasAlert ? <AlertBadge count={alerts} /> : undefined}
               />
             </button>
+            {/* 새 버전이 있을 때만 나오는 한 줄(docs/design.md "트레이는 결론만"). */}
+            {updateStatus?.version && updateStatus.phase !== "idle" && (
+              <UpdateItem
+                status={updateStatus}
+                onInstall={() => run(() => installUpdate().then(setUpdateStatus))}
+                onRestart={() => run(restartForUpdate)}
+              />
+            )}
             <Separator className="my-[6px]" />
             <button type="button" onClick={() => run(refreshAll)} className={MENU_ITEM}>
               <MenuLabel icon={<RefreshCw />} label={t.app.refresh} shortcut={hint("R")} />

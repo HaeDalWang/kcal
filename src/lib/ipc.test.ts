@@ -38,6 +38,9 @@ import type {
   Tuning,
   TuningFieldSpec,
   TuningKey,
+  UpdateMode,
+  UpdatePhase,
+  UpdateStatus,
   UsageBar,
   ReasonKind,
   UsageSnapshot,
@@ -297,6 +300,8 @@ const TUNING = {
   diagnoseUsageMaxMib: "required",
   diagnoseMinSessions: "required",
   scopeMinUses: "required",
+  updateCheckHours: "required",
+  updateDownloadTimeoutSecs: "required",
   sessionIdleHours: "required",
   sessionChildCpuPercent: "required",
   sessionProtectedFolders: "required",
@@ -318,6 +323,7 @@ const TUNING_KEY = Object.fromEntries([
 const SETTINGS = {
   enabledAgents: "required",
   trayIcon: "required",
+  updateMode: "required",
   tuning: "required",
   tuningSpec: "required",
   reason: "required",
@@ -325,6 +331,18 @@ const SETTINGS = {
   resolvedLanguage: "required",
 } satisfies Fields<Settings>;
 const TRAY_ICON = { bars: true, percent: true, icon: true } satisfies Values<TrayIcon>;
+const UPDATE_MODE = { auto: true, manual: true } satisfies Values<UpdateMode>;
+const UPDATE_PHASE = {
+  idle: true,
+  available: true,
+  downloading: true,
+  ready: true,
+} satisfies Values<UpdatePhase>;
+const UPDATE_STATUS = {
+  phase: "required",
+  version: "required",
+  checkedAt: "required",
+} satisfies Fields<UpdateStatus>;
 const LANGUAGE_CHOICE = { auto: true, ko: true, en: true } satisfies Values<LanguageChoice>;
 const LANG = { ko: true, en: true } satisfies Values<Lang>;
 const APP_ERROR = { kind: "required", message: "required" } satisfies Fields<AppError>;
@@ -473,6 +491,7 @@ describe("Rust IPC fixtures match ipc.ts types", () => {
     expectFields<AdvancedTuning>(settings.tuning.advanced, ADVANCED_TUNING, "AdvancedTuning");
     settings.enabledAgents.forEach((a) => expect(a in AGENT, `enabled agent ${a}`).toBe(true));
     expect(settings.trayIcon in TRAY_ICON, "TrayIcon").toBe(true);
+    expect(settings.updateMode in UPDATE_MODE, "UpdateMode").toBe(true);
     expect(settings.language in LANGUAGE_CHOICE, "LanguageChoice").toBe(true);
     expect(settings.resolvedLanguage in LANG, "Lang").toBe(true);
   });
@@ -483,6 +502,14 @@ describe("Rust IPC fixtures match ipc.ts types", () => {
       expectFields<TuningFieldSpec>(f, TUNING_FIELD_SPEC, "TuningFieldSpec"),
     );
     expect(tuningSpec.map((f) => f.key).sort()).toEqual(Object.keys(TUNING_KEY).sort());
+  });
+
+  it("update status has the keys and phase of UpdateStatus", () => {
+    const status = fixture("update-status") as UpdateStatus;
+    expectFields<UpdateStatus>(status, UPDATE_STATUS, "UpdateStatus");
+    expect(status.phase in UPDATE_PHASE, "UpdatePhase").toBe(true);
+    expect(typeof status.version).toBe("string");
+    expect(Number.isNaN(Date.parse(status.checkedAt ?? ""))).toBe(false);
   });
 
   it("app errors have the keys and kinds of AppError", () => {

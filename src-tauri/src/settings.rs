@@ -18,7 +18,7 @@ use crate::usage::Agent;
 pub const SETTINGS_UPDATED_EVENT: &str = "settings-updated";
 const FILE_NAME: &str = "settings.json";
 
-/// 파일 형식: `{ "enabledAgents": ["claude", "codex", "kiro"], "tuning": { ... }, "language": "auto", "resolvedLanguage": "en" }`.
+/// 파일 형식: `{ "enabledAgents": ["claude", "codex", "kiro"], "updateMode": "manual", "tuning": { ... }, "language": "auto", "resolvedLanguage": "en" }`.
 /// `tuning`은 없어도 되고(기본값), 필드 단위 검증은 `Tuning::from_json`이 한다. 언어 두 칸도 없어도 된다(0021).
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -50,12 +50,23 @@ pub enum TrayIcon {
     Icon,
 }
 
+/// 업데이트 방식(0032). 기본은 수동: 알림만 하고 사용자가 누를 때 설치한다. TS 짝은 `ipc.ts`의 `UpdateMode`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum UpdateMode {
+    Auto,
+    #[default]
+    Manual,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Settings {
     /// 팝오버(탭·개요)·트레이 값에 표시하고 조회하는 에이전트. `Agent::ALL` 순서, 1개 이상.
     pub enabled_agents: Vec<Agent>,
     pub tray_icon: TrayIcon,
+    /// 새 버전을 찾았을 때 받아 설치할지(auto), 알리기만 할지(manual).
+    pub update_mode: UpdateMode,
     /// 조절 가능한 값(주기·시간 초과·탐색 범위 등). 0007.
     pub tuning: Tuning,
     /// tuning 필드별 범위·기본값(`Tuning::spec`). 설정 화면이 쓴다. 저장하지 않는다.
@@ -76,6 +87,7 @@ impl Default for Settings {
         Self {
             enabled_agents: Agent::ALL.to_vec(),
             tray_icon: TrayIcon::default(),
+            update_mode: UpdateMode::default(),
             tuning: Tuning::default(),
             tuning_spec: Tuning::spec(),
             reason: None,
@@ -191,6 +203,15 @@ fn load(path: &Path) -> Settings {
                     TrayIcon::default()
                 })
             });
+    let update_mode =
+        file.as_ref()
+            .and_then(|f| f.get("updateMode"))
+            .map_or_else(UpdateMode::default, |value| {
+                serde_json::from_value(value.clone()).unwrap_or_else(|error| {
+                    eprintln!("settings updateMode: {error}; using manual");
+                    UpdateMode::default()
+                })
+            });
     let base = match parsed {
         Ok((enabled_agents, seen_agents)) => Settings {
             enabled_agents,
@@ -201,6 +222,7 @@ fn load(path: &Path) -> Settings {
     };
     Settings {
         tray_icon,
+        update_mode,
         tuning,
         language,
         resolved_language,
@@ -282,6 +304,7 @@ fn save(path: &Path, settings: &Settings) -> std::io::Result<()> {
     let json = serde_json::to_string_pretty(&serde_json::json!({
         "enabledAgents": ids,
         "trayIcon": settings.tray_icon,
+        "updateMode": settings.update_mode,
         "seenAgents": settings.seen_agents.iter().map(|a| a.id()).collect::<Vec<_>>(),
         "tuning": settings.tuning,
         "language": settings.language,
@@ -366,13 +389,14 @@ impl SettingsState {
     }
 
     /// 검증 → 파일 저장 → state 갱신. 잠금은 저장이 끝난 뒤에만 잡는다.
-    /// `tuning`·`language`·`tray_icon`이 `None`이면 지금 값을 그대로 둔다.
+    /// `tuning`·`language`·`tray_icon`·`update_mode`가 `None`이면 지금 값을 그대로 둔다.
     fn set(
         &self,
         ids: &[String],
         tuning: Option<Tuning>,
         language: Option<Language>,
         tray_icon: Option<TrayIcon>,
+        update_mode: Option<UpdateMode>,
     ) -> Result<Settings, AppError> {
         let enabled_agents = validate_agents(ids).map_err(AppError::InvalidInput)?;
         let now = self.get()?;
@@ -388,6 +412,7 @@ impl SettingsState {
             tuning,
             language: language.unwrap_or(now.language),
             tray_icon: tray_icon.unwrap_or(now.tray_icon),
+            update_mode: update_mode.unwrap_or(now.update_mode),
             resolved_language: now.resolved_language,
             seen_agents: now.seen_agents,
             ..Settings::default()
@@ -438,9 +463,11 @@ pub fn set_settings<R: Runtime>(
     tuning: Option<Tuning>,
     language: Option<Language>,
     tray_icon: Option<TrayIcon>,
+    update_mode: Option<UpdateMode>,
 ) -> Result<Settings, AppError> {
-    let next = state.set(&enabled_agents, tuning, language, tray_icon)?;
+    let next = state.set(&enabled_agents, tuning, language, tray_icon, update_mode)?;
     crate::tray::refresh(&app);
+    crate::updater::settings_changed(&app);
     if app.emit(SETTINGS_UPDATED_EVENT, &next).is_err() {
         eprintln!("kcal: {SETTINGS_UPDATED_EVENT} event 전송 실패");
     }
@@ -494,10 +521,14 @@ mod tests {
             );
             let path = temp_file(value);
             let state = SettingsState::load(path.clone());
-            let saved = state.set(&ids(&["codex"]), None, None, Some(mode)).unwrap();
+            let saved = state
+                .set(&ids(&["codex"]), None, None, Some(mode), None)
+                .unwrap();
             assert_eq!(saved.tray_icon, mode);
             assert_eq!(load(&path), saved);
-            state.set(&ids(&["claude"]), None, None, None).unwrap();
+            state
+                .set(&ids(&["claude"]), None, None, None, None)
+                .unwrap();
             assert_eq!(load(&path).tray_icon, mode);
             let _ = std::fs::remove_dir_all(path.parent().unwrap());
         }
@@ -558,7 +589,9 @@ mod tests {
         let state = SettingsState::load(path.clone());
         assert!(state.is_first_run());
         // 저장해도 이번 실행의 값은 그대로다(팝오버를 한 번만 열기 위해).
-        state.set(&ids(&["claude"]), None, None, None).unwrap();
+        state
+            .set(&ids(&["claude"]), None, None, None, None)
+            .unwrap();
         assert!(state.is_first_run());
         assert!(!SettingsState::load(path.clone()).is_first_run());
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
@@ -592,7 +625,7 @@ mod tests {
         );
         // 파일이 있으면 사용자가 고른 목록이 그대로다.
         let state = SettingsState::load(path.clone());
-        state.set(&ids(&["kiro"]), None, None, None).unwrap();
+        state.set(&ids(&["kiro"]), None, None, None, None).unwrap();
         assert_eq!(
             load_first_run(&path, Some(&home), empty_path).enabled_agents,
             [Agent::Kiro]
@@ -607,7 +640,9 @@ mod tests {
         assert_eq!(later.enabled_agents, [Agent::Claude, Agent::Codex]);
         assert_eq!(later.seen_agents, [Agent::Claude, Agent::Codex]);
         let saved = SettingsState::with(path.clone(), later);
-        saved.set(&ids(&["claude"]), None, None, None).unwrap();
+        saved
+            .set(&ids(&["claude"]), None, None, None, None)
+            .unwrap();
         assert_eq!(
             load_first_run(&path, Some(&home), empty_path).enabled_agents,
             [Agent::Claude]
@@ -652,12 +687,12 @@ mod tests {
     fn saved_settings_load_back_and_clear_reason() {
         let path = temp_file("roundtrip");
         let state = SettingsState::load(path.clone());
-        let saved = state.set(&ids(&["codex"]), None, None, None).unwrap();
+        let saved = state.set(&ids(&["codex"]), None, None, None, None).unwrap();
         assert_eq!(saved.enabled_agents, [Agent::Codex]);
         assert_eq!(load(&path), saved);
         assert!(!path.with_extension("json.tmp").exists());
         assert!(matches!(
-            state.set(&[], None, None, None),
+            state.set(&[], None, None, None, None),
             Err(AppError::InvalidInput(_))
         ));
         assert_eq!(state.get().unwrap(), saved);
@@ -693,12 +728,12 @@ mod tests {
         let path = temp_file("language");
         let state = SettingsState::load(path.clone());
         state
-            .set(&ids(&["claude"]), None, Some(Language::Ko), None)
+            .set(&ids(&["claude"]), None, Some(Language::Ko), None, None)
             .unwrap();
         assert_eq!(load(&path).effective_language(), Lang::Ko);
         state.set_resolved(Lang::En).unwrap();
         state
-            .set(&ids(&["claude"]), None, Some(Language::Auto), None)
+            .set(&ids(&["claude"]), None, Some(Language::Auto), None, None)
             .unwrap();
         let loaded = load(&path);
         assert_eq!(loaded.language, Language::Auto);
@@ -742,18 +777,18 @@ mod tests {
             ..Tuning::default()
         };
         state
-            .set(&ids(&["claude"]), Some(faster.clone()), None, None)
+            .set(&ids(&["claude"]), Some(faster.clone()), None, None, None)
             .unwrap();
         let bad = Tuning {
             bytes_per_token: 0,
             ..Tuning::default()
         };
         let error = state
-            .set(&ids(&["claude"]), Some(bad), None, None)
+            .set(&ids(&["claude"]), Some(bad), None, None, None)
             .unwrap_err();
         assert!(matches!(error, AppError::InvalidInput(m) if m.contains("bytesPerToken")));
         // tuning을 생략한 저장은 지금 값을 유지하고, 파일에서도 그대로 읽힌다.
-        state.set(&ids(&["codex"]), None, None, None).unwrap();
+        state.set(&ids(&["codex"]), None, None, None, None).unwrap();
         assert_eq!(state.tuning(), faster);
         assert_eq!(load(&path).tuning, faster);
     }
@@ -763,12 +798,12 @@ mod tests {
         let path = temp_file("save-fail");
         let state = SettingsState::load(path.clone());
         state
-            .set(&ids(&["claude"]), None, Some(Language::Ko), None)
+            .set(&ids(&["claude"]), None, Some(Language::Ko), None, None)
             .unwrap();
         // 임시 파일 자리가 폴더라 저장이 실패한다.
         std::fs::create_dir_all(path.with_extension("json.tmp")).unwrap();
         let error = state
-            .set(&ids(&["codex"]), None, Some(Language::En), None)
+            .set(&ids(&["codex"]), None, Some(Language::En), None, None)
             .unwrap_err();
         assert!(matches!(error, AppError::Internal));
         let now = state.get().unwrap();
@@ -793,6 +828,41 @@ mod tests {
         std::fs::remove_file(&path).unwrap();
         state.set_resolved(Lang::Ko).unwrap();
         assert!(!path.exists());
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn update_mode_defaults_to_manual_round_trips_and_falls_back_on_bad_values() {
+        assert_eq!(Settings::default().update_mode, UpdateMode::Manual);
+        assert_eq!(serde_json::to_value(UpdateMode::Auto).unwrap(), "auto");
+        assert_eq!(serde_json::to_value(UpdateMode::Manual).unwrap(), "manual");
+        // 옛 파일(updateMode 없음)은 수동.
+        let path = temp_file("update-mode");
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, r#"{"enabledAgents":["codex"]}"#).unwrap();
+        assert_eq!(load(&path).update_mode, UpdateMode::Manual);
+
+        let state = SettingsState::load(path.clone());
+        let saved = state
+            .set(&ids(&["codex"]), None, None, None, Some(UpdateMode::Auto))
+            .unwrap();
+        assert_eq!(saved.update_mode, UpdateMode::Auto);
+        assert_eq!(load(&path), saved);
+        // 다른 저장이 모드를 지우지 않는다.
+        state
+            .set(&ids(&["claude"]), None, None, None, None)
+            .unwrap();
+        assert_eq!(load(&path).update_mode, UpdateMode::Auto);
+
+        for bad in [serde_json::json!("future"), serde_json::json!(1)] {
+            let file = serde_json::json!({"enabledAgents":["codex"], "updateMode": bad,
+                "language":"en", "tuning":{"updateCheckHours":6}});
+            std::fs::write(&path, file.to_string()).unwrap();
+            let loaded = load(&path);
+            assert_eq!(loaded.update_mode, UpdateMode::Manual);
+            assert_eq!(loaded.tuning.update_check_hours, 6);
+            assert_eq!(loaded.language, Language::En);
+        }
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
     }
 }

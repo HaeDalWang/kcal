@@ -29,6 +29,7 @@ regex = "1"
 tauri-plugin-mcp-bridge = { version = "0.13.2", optional = true }
 ruzstd = "0.9.1"
 tauri-plugin-autostart = "2"
+tauri-plugin-updater = "2"
 
 [features]
 mcp = ["dep:tauri-plugin-mcp-bridge"]
