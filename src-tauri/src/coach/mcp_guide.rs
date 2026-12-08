@@ -127,6 +127,9 @@ pub fn attach(
     switch
 }
 
+/// POSIX heredoc 종료 줄. JSON은 한 줄이라 이 줄과 겹치지 않는다.
+const HEREDOC_END: &str = "KCAL_JSON";
+
 pub fn build(server: Option<&Value>, name: &str, proposal: &ScopeMove) -> Option<McpScopeGuide> {
     build_for_shell(server, name, proposal, cfg!(windows))
 }
@@ -140,15 +143,26 @@ fn build_for_shell(
     let server = server.filter(|s| s.is_object())?;
     let name = quote(name, windows);
     let json = masked(server, false).to_string();
-    // JSON은 명령줄이 아니라 stdin(`-`)으로 붙여 넣게 한다(2.1.327+): 채운 비밀값이 셸 기록·`ps`에 남지 않는다.
-    // 명령 다음 줄은 `{`로 시작하는 JSON이고, 화면은 따로 복사하게 보인다.
+    // JSON은 명령줄이 아니라 stdin(`-`)으로 넘긴다(2.1.327+): `ps`에 남지 않는다.
+    // 2.1.339는 stdin이 TTY면 기다리지 않고 끝나므로 붙여 넣는 줄을 파이프/heredoc으로 연결한다.
+    // Windows: `Read-Host`가 붙여 넣은 한 줄을 읽어 파이프로 넘긴다(셸 기록에 안 남는다).
+    // POSIX: `head -n 1 |`은 비밀값이 기록에 안 남지만 tty 한 줄이 1024바이트를 넘으면 잘려 실패한다
+    // (macOS 확인됨). env 값이 긴 서버가 있어 heredoc(셸 기록에 남는다)을 쓴다. 0022 갱신 2026-12-08.
     // Windows 콘솔 입력은 코드 페이지에 따라 ASCII 밖 글자가 깨질 수 있어 JSON `\uXXXX`로 바꾼다.
     let json = if windows { ascii_json(&json) } else { json };
     let add = |scope| {
-        vec![
-            format!("claude mcp add-json -s {scope} {name} -"),
-            json.clone(),
-        ]
+        if windows {
+            vec![
+                format!("Read-Host | claude mcp add-json -s {scope} {name} -"),
+                json.clone(),
+            ]
+        } else {
+            vec![
+                format!("claude mcp add-json -s {scope} {name} - <<'{HEREDOC_END}'"),
+                json.clone(),
+                HEREDOC_END.to_string(),
+            ]
+        }
     };
     let remove = |scope| format!("claude mcp remove -s {scope} {name}");
     let local = |path: &str, command: String| {
@@ -327,32 +341,34 @@ mod tests {
     fn adds_local_per_project_before_removing_user_and_undo_restores_user_first() {
         let guide =
             build_for_shell(Some(&json!({"command":"node"})), "docs", &proposal(), false).unwrap();
-        // 프로젝트마다 [명령, stdin JSON] 두 줄 → remove user.
-        assert_eq!(guide.commands.len(), 5);
+        // 프로젝트마다 [heredoc 명령, JSON, 종료 줄] 세 줄 → remove user.
+        let json = r#"{"command":"node"}"#;
         assert_eq!(
-            guide.commands[0],
-            "cd '/work/a'\"'\"'s app' && claude mcp add-json -s local 'docs' -"
-        );
-        assert_eq!(guide.commands[1], r#"{"command":"node"}"#);
-        assert_eq!(
-            guide.commands[2],
-            "cd '/work/b' && claude mcp add-json -s local 'docs' -"
-        );
-        assert_eq!(guide.commands[3], r#"{"command":"node"}"#);
-        assert_eq!(guide.commands[4], "claude mcp remove -s user 'docs'");
-        assert_eq!(
-            guide.undo_commands[..2],
+            guide.commands,
             [
-                "claude mcp add-json -s user 'docs' -".to_string(),
-                r#"{"command":"node"}"#.to_string()
+                "cd '/work/a'\"'\"'s app' && claude mcp add-json -s local 'docs' - <<'KCAL_JSON'",
+                json,
+                "KCAL_JSON",
+                "cd '/work/b' && claude mcp add-json -s local 'docs' - <<'KCAL_JSON'",
+                json,
+                "KCAL_JSON",
+                "claude mcp remove -s user 'docs'",
+            ]
+        );
+        assert_eq!(
+            guide.undo_commands[..3],
+            [
+                "claude mcp add-json -s user 'docs' - <<'KCAL_JSON'".to_string(),
+                json.to_string(),
+                "KCAL_JSON".to_string()
             ]
         );
         assert!(
-            guide.undo_commands[2..]
+            guide.undo_commands[3..]
                 .iter()
                 .all(|c| c.contains("remove -s local"))
         );
-        assert_eq!(guide.undo_commands.len(), 4);
+        assert_eq!(guide.undo_commands.len(), 5);
     }
 
     #[test]
@@ -361,16 +377,18 @@ mod tests {
     }
 
     #[test]
-    fn posix_quotes_path_and_name_and_leaves_stdin_json_unquoted() {
+    fn posix_quotes_path_and_name_and_leaves_heredoc_json_unquoted() {
         let guide =
             build_for_shell(Some(&json!({"args":["it's"]})), "it's", &proposal(), false).unwrap();
-        assert!(guide.commands[0].ends_with("add-json -s local 'it'\"'\"'s' -"));
+        assert!(guide.commands[0].ends_with("add-json -s local 'it'\"'\"'s' - <<'KCAL_JSON'"));
         assert_eq!(guide.commands[1], r#"{"args":["it's"]}"#);
+        assert_eq!(guide.commands[2], "KCAL_JSON");
+        assert!(!guide.commands.iter().any(|c| c.contains("head -n 1")));
         assert_eq!(quote("a'b", false), "'a'\"'\"'b'");
     }
 
     #[test]
-    fn powershell_reads_ascii_json_from_stdin_and_stops_on_failed_location_change() {
+    fn powershell_pipes_read_host_ascii_json_and_stops_on_failed_location_change() {
         let guide = build_for_shell(
             Some(&json!({"args":["it's", "$env:TOKEN", "한"]})),
             "a'b",
@@ -380,7 +398,7 @@ mod tests {
         .unwrap();
         assert_eq!(
             guide.commands[0],
-            "Set-Location -LiteralPath '/work/a''s app' -ErrorAction Stop; claude mcp add-json -s local 'a''b' -"
+            "Set-Location -LiteralPath '/work/a''s app' -ErrorAction Stop; Read-Host | claude mcp add-json -s local 'a''b' -"
         );
         assert_eq!(
             guide.commands[1],
@@ -392,6 +410,14 @@ mod tests {
                 .iter()
                 .all(|c| !c.contains(r#"{"args"#) || c.starts_with('{'))
         );
+        // 줄은 [명령, JSON] 두 개이고 heredoc 줄은 없다. user 재추가도 같은 모양이다.
+        assert_eq!(guide.commands.len(), 5);
+        assert!(guide.commands.iter().all(|c| !c.contains("KCAL_JSON")));
+        assert_eq!(
+            guide.undo_commands[0],
+            "Read-Host | claude mcp add-json -s user 'a''b' -"
+        );
+        assert_eq!(guide.undo_commands[1], guide.commands[1]);
         let json: Value = serde_json::from_str(&ascii_json(r#"{"a":"한😀"}"#)).unwrap();
         assert_eq!(json["a"], "한😀");
     }

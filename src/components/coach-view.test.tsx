@@ -794,13 +794,15 @@ it("renders MCP guide commands and close-first line without invoking preview or 
   const invoke = vi.fn();
   mockIPC(invoke);
   const commands = [
-    "cd '/work/kcal' && claude mcp add-json -s local 'docs' -",
+    "cd '/work/kcal' && claude mcp add-json -s local 'docs' - <<'KCAL_JSON'",
     '{"command":"a"}',
+    "KCAL_JSON",
     "claude mcp remove -s user 'docs'",
   ];
   const undoCommands = [
-    "claude mcp add-json -s user 'docs' -",
+    "claude mcp add-json -s user 'docs' - <<'KCAL_JSON'",
     '{"command":"b"}',
+    "KCAL_JSON",
     "cd '/work/kcal' && claude mcp remove -s local 'docs'",
   ];
   render(
@@ -824,8 +826,8 @@ it("renders MCP guide commands and close-first line without invoking preview or 
   expect(within(panel).getByText(ko.coach.mcpCloseFirst)).toBeTruthy();
   expect(panel.children[1]?.textContent).toBe(ko.coach.mcpCloseFirst);
   for (const command of [...commands, ...undoCommands])
-    expect(within(panel).getByText(command)).toBeTruthy();
-  expect(within(panel).getAllByRole("button", { name: ko.coach.copyCommand })).toHaveLength(6);
+    expect(within(panel).getAllByText(command).length).toBeGreaterThan(0);
+  expect(within(panel).getAllByRole("button", { name: ko.coach.copyCommand })).toHaveLength(8);
   expect(invoke.mock.calls.some(([cmd]) => /preview|apply/.test(String(cmd)))).toBe(false);
 });
 

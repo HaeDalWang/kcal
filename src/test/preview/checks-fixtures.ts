@@ -617,13 +617,15 @@ export const DASHBOARD_SWITCHES: CoachSwitch[] = [
     scopeMove: { projects: [{ name: "kcal", path: "/Users/me/work/kcal" }], skipped: [] },
     scopeGuide: {
       commands: [
-        "cd '/Users/me/work/kcal' && claude mcp add-json -s local 'context7' -",
+        "cd '/Users/me/work/kcal' && claude mcp add-json -s local 'context7' - <<'KCAL_JSON'",
         `{"type":"http","url":"https://example.test/mcp"}`,
+        "KCAL_JSON",
         "claude mcp remove -s user 'context7'",
       ],
       undoCommands: [
-        "claude mcp add-json -s user 'context7' -",
+        "claude mcp add-json -s user 'context7' - <<'KCAL_JSON'",
         `{"type":"http","url":"https://example.test/mcp"}`,
+        "KCAL_JSON",
         "cd '/Users/me/work/kcal' && claude mcp remove -s local 'context7'",
       ],
     },
