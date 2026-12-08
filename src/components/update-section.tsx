@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { StateText } from "@/components/state-text";
 import { GROUP_CLASS, ROW_CLASS } from "@/components/tuning-form";
 import { Button } from "@/components/ui/button";
 import { t } from "@/lib/i18n";
@@ -13,7 +14,7 @@ import {
 } from "@/lib/ipc";
 import { useUpdateStatus } from "@/lib/use-update-status";
 
-/** 새 버전 상태를 한 줄로. 조회 전이면 안내, 최신이면 마지막 확인 시각만(실패 이유는 화면에 두지 않는다, 0032). */
+/** 새 버전 상태를 한 줄로. 조회 전이면 안내, 최신이면 마지막 확인 시각만. "지금 확인" 실패는 따로 회색 한 줄로 보인다. */
 export function statusLine(status: UpdateStatus | null): string | null {
   if (!status) return null;
   const { phase, version, checkedAt } = status;
@@ -39,13 +40,18 @@ export function UpdateSection({ version, mode, isSaving, onPickMode }: UpdateSec
   const [status, setStatus] = useUpdateStatus();
   const [busy, setBusy] = useState<"check" | "install" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // "지금 확인" 실패는 고장이 아니라 다시 해 볼 일이라 회색 Info로 둔다(docs/design.md 4절, 2026-12-08 사용자 결정).
+  const [checkFailure, setCheckFailure] = useState<string | null>(null);
 
   const run = (kind: "check" | "install", action: () => Promise<UpdateStatus>) => {
     setBusy(kind);
     setError(null);
+    setCheckFailure(null);
     action()
       .then((next) => next && setStatus(next))
-      .catch((reason: unknown) => setError(errorMessage(reason)))
+      .catch((reason: unknown) =>
+        (kind === "check" ? setCheckFailure : setError)(errorMessage(reason)),
+      )
       .finally(() => setBusy(null));
   };
 
@@ -120,6 +126,11 @@ export function UpdateSection({ version, mode, isSaving, onPickMode }: UpdateSec
       <p id="update-mode-hint" className="mt-1 px-1.5 text-xs text-muted-foreground">
         {t.update.modeHint[mode]}
       </p>
+      {checkFailure && (
+        <StateText kind="setup" className="mt-1 px-1.5">
+          {checkFailure}
+        </StateText>
+      )}
       {error && (
         <p role="alert" className="mt-1 px-1.5 text-xs text-destructive">
           {error}

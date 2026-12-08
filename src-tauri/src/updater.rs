@@ -2,7 +2,7 @@
 //! `update-status` event만 쓰고 플러그인 command는 capability에 열지 않는다. TS 짝은 `src/lib/ipc-update.ts`.
 //!
 //! 조회는 시작 때 한 번, 그 뒤 tuning `updateCheckHours`마다 Rust 타이머가 한다(프론트 polling 없음).
-//! 조회 실패는 `eprintln!`만 하고 화면에는 마지막 성공 시각만 남는다. 설치 실패는 눌러서 한 일이므로 화면에 알린다.
+//! 자동 조회 실패는 `eprintln!`만 한다. "지금 확인"·설치 실패는 눌러서 한 일이므로 화면에 알린다.
 //! 설정 `updateMode`: auto면 찾는 즉시 받아 설치하고(다음 실행에 적용) "지금 재시작"을 보인다. manual이면 알리기만 한다.
 
 use std::sync::Mutex;
@@ -178,10 +178,11 @@ async fn stage<R: Runtime>(
     result
 }
 
-async fn run_check<R: Runtime>(app: &AppHandle<R>) {
+/// 조회가 실패했을 때만 `false`. 다른 조회·내려받기가 돌고 있어 건너뛴 것은 실패가 아니다.
+async fn run_check<R: Runtime>(app: &AppHandle<R>) -> bool {
     let state = app.state::<UpdateState>();
     let Ok(_busy) = state.busy.try_lock() else {
-        return;
+        return true;
     };
     let timeout = app.state::<SettingsState>().tuning().http_timeout();
     let checked = match app.updater_builder().timeout(timeout).build() {
@@ -192,14 +193,14 @@ async fn run_check<R: Runtime>(app: &AppHandle<R>) {
         Ok(update) => update,
         Err(error) => {
             eprintln!("kcal: 업데이트 조회 실패: {error}");
-            return;
+            return false;
         }
     };
     let found = update.as_ref().map(|update| update.version.clone());
     let at = now();
     let next = publish(app, |status| status.after_check(found.as_deref(), at));
     let Some(update) = update.filter(|_| next.phase == Phase::Available) else {
-        return;
+        return true;
     };
     state.staged().update = Some(update.clone());
     // dev 빌드는 .app 번들이 아니라 교체 대상이 없다. 자동 설치는 릴리스 빌드에서만 한다.
@@ -209,6 +210,7 @@ async fn run_check<R: Runtime>(app: &AppHandle<R>) {
     {
         eprintln!("kcal: 업데이트 자동 설치 실패: {error}");
     }
+    true
 }
 
 /// 시작 때 한 번, 그 뒤 tuning `updateCheckHours`마다 조회한다. 주기는 조회가 끝날 때마다 현재 settings에서 읽는다.
@@ -256,10 +258,16 @@ pub fn get_update_status(state: tauri::State<'_, UpdateState>) -> Result<UpdateS
     Ok(state.snapshot())
 }
 
-/// 설정 화면의 "지금 확인". 실패해도 오류를 돌려주지 않는다(마지막 확인 시각이 그대로일 뿐).
+/// 설정 화면의 "지금 확인". 조회가 실패하면 오류를 돌려준다(화면은 회색 안내 한 줄, 2026-12-08 사용자 결정).
+/// 자동 설치 실패는 여기서 알리지 않는다: 조회는 성공했고 상태가 `available`로 남는다.
 #[tauri::command]
 pub async fn check_update(app: AppHandle) -> Result<UpdateStatus, AppError> {
-    run_check(&app).await;
+    if !run_check(&app).await {
+        return Err(AppError::InvalidInput(tr!(
+            "확인하지 못했어요. 인터넷 연결을 보고 다시 눌러 주세요.",
+            "Couldn't check. Check your connection and try again."
+        )));
+    }
     Ok(app.state::<UpdateState>().snapshot())
 }
 

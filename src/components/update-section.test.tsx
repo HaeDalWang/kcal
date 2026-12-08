@@ -93,6 +93,29 @@ describe("SettingsView update section", () => {
     expect(save?.args).toEqual({ enabledAgents: current.enabledAgents, updateMode: "auto" });
   });
 
+  it("shows a failed check as a grey hint, not an alert, and clears it on the next try", async () => {
+    let fail = true;
+    mockIPC(
+      (cmd) => {
+        if (cmd === "get_update_status") return IDLE;
+        if (cmd === "check_update")
+          return fail
+            ? Promise.reject({ kind: "invalid_input", message: "확인하지 못했어요." })
+            : IDLE;
+        return null;
+      },
+      { shouldMockEvents: true },
+    );
+    render(<SettingsView settings={current} onSaved={() => {}} onBack={() => {}} />);
+    await screen.findByText(/^최신 버전이에요/);
+    fireEvent.click(screen.getByRole("button", { name: "지금 확인" }));
+    expect(await screen.findByText("확인하지 못했어요.")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    fail = false;
+    fireEvent.click(await screen.findByRole("button", { name: "지금 확인" }));
+    await waitFor(() => expect(screen.queryByText("확인하지 못했어요.")).toBeNull());
+  });
+
   it("checks now and shows only the last checked time, never an error", async () => {
     const calls = mock(IDLE);
     render(<SettingsView settings={current} onSaved={() => {}} onBack={() => {}} />);

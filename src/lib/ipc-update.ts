@@ -20,7 +20,7 @@ export function getUpdateStatus(): Promise<UpdateStatus> {
   return invoke<UpdateStatus>("get_update_status");
 }
 
-/** 지금 조회한다. 실패해도 오류 없이 지금 상태를 돌려준다(`checkedAt`이 그대로일 뿐). */
+/** 지금 조회한다. 조회가 실패하면 `AppError`(화면에 보일 문장). */
 export function checkUpdate(): Promise<UpdateStatus> {
   return invoke<UpdateStatus>("check_update");
 }
