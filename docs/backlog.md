@@ -8,23 +8,22 @@
 
 ## 진행 중
 
-- [ ] v0.1.6 게시(2026-11-30). 실기 미확인: Claude MCP 안내 JSON stdin(세션 밖 터미널 실행 흐름), 서브에이전트 effort 카드 `D-claude-subagent-effort`(실제 앱 라이트·다크 화면, 이 Mac은 xhigh 0건이라 카드 안 뜸 — `dashboard.html?tab=checks&subagent-effort` 미리보기로 본다).
+- [ ] 미릴리스 `d90e152`(2026-12-08): Claude MCP 안내가 "`-` 명령 뒤 JSON 붙여 넣고 Ctrl-D"였는데 Claude Code 2.1.339는 stdin이 터미널이면 기다리지 않고 바로 끝나 v0.1.6 안내대로는 실패했다(확인됨, 재현). POSIX는 heredoc, Windows는 `Read-Host |`로 바꿨다(0022 갱신 2026-12-08). heredoc은 채운 비밀값이 셸 기록에 남는다(한계, 0022). 다음 릴리스에 들어간다.
 
 ## 사람이 확인할 것 (실기·실계정)
 
 - [ ] v0.1.5·v0.1.6 남은 확인(v0.1.4부터 이어짐): Windows 설치본 첫 실행(아래 "Windows 확인 남음"), 미서명 설치본에서 자동 시작 켠 뒤 재로그인(macOS·Windows). Codex `McpToolCall`이 옛 CLI 버전 rollout에도 있는지는 모름.
-- [ ] 메뉴바 아이콘 모양(0012 갱신 절): 숫자 모드는 macOS 실제 메뉴바에서 불꽃 + "2%" 확인됨(2026-11-27). 남음: 모드를 바꿀 때 숫자 title이 지워지는지(실제 앱, 지금은 단위 테스트만). Windows는 아래 "Windows 확인 남음".
 
 - [ ] Keychain: "허용"만 누르면 다시 묻는지 모름. "항상 허용"은 `/usr/bin/security`에 영구 허용이라 README에 설명이 필요할 수 있음. 허용 창에 kcal이 아니라 `security`가 뜰 수 있음(추정). 허용 창 실기는 미확인(dev 빌드에서는 뜨지 않았고 release 서명 빌드는 미확인). 2026-11-20 동료 Mac v0.1.2 설치본에서 허용 창이 뜨지 않았다(사람 보고). Claude Code가 항목을 `security add-generic-password`로 만든다(claude 바이너리, 확인됨) → 같은 `/usr/bin/security`로 읽는 kcal은 묻지 않는 것으로 추정. 다른 앱이 만든 항목이면 뜰 수 있음(추정).
   - 외부 근거(사용자 요구 조사, 2026-11-19): 인접 메뉴바 앱에서 가장 많이 혼난 지점이다. CodexBar#340 "Always Allow인데 몇 시간마다 다시 묻는다"(👍36, 댓글 32). 실기 확인을 앞당긴다.
 - [ ] 메뉴 막대가 꽉 차면 아이콘이 안 보인다(README에 안내). 노치에 가려지는지는 추정.
 - [ ] Codex 빠른 모드 카드(`D-codex-fast-mode`, `311af5b`, 미릴리스 — v0.1.4에 들어감): 실제 앱에서 본 적 없음(이 Mac `service_tier = "default"`, 미리보기 합성 카드로만 확인). 추천은 Standard(사용자 결정 2026-11-21)라 일부러 빠른 모드를 쓰는 사람은 카드를 숨길 수 없고 알림 점이 남는다 — 불만이 나오면 "그대로 두기" 숨김을 붙인다. Ultrafast(`service_tier` 값이 문서에 없음)·프로젝트 `.codex/config.toml`·profile 층은 안 본다. 배수 표는 2026-11-21 pricing 문서 값이라 문서가 바뀌면 사실표와 함께 다시 본다.
-- [ ] Claude Code `/usage`와 겹침 다시 긋기(사용자 요구 조사, 2026-11-19). CHANGELOG(2.1.327 기준)에서 `/usage`는 경고마다 출처를 밝힌 한 줄 고침을 내고 `f`로 적용하며, 같은 고침이 `/doctor`에도 나온다(확인됨). 0017·0022는 `/doctor` 기준으로 범위를 그었으므로 `/usage` 고침과 진단하기 카드가 겹치는지는 모름. 확인: 같은 날 `/usage`를 열어 진단하기 카드와 나란히 비교한다. 겹치는 것은 "이미 있는 점검은 안내만"(0017)으로 돌린다.
+- [ ] `/usage`와 겹침(2026-12-08 비교, Claude Code 2.1.339): `/usage` 제안 3개 중 스킬 끄기는 진단하기 끄기 제안과 겹침(기준이 24시간 vs 30일), 서브에이전트 모델 확인은 부분 겹침, `/clear`는 `/usage`에만. 긴 CLAUDE.md·rules `paths`·로그인 만료는 kcal에만. 할 것(0017 "이미 있는 점검은 안내만"): 진단하기 Claude 칸의 `/status`·`claude doctor` 안내 줄에 `/usage`를 더할지 정한다. 근거 `/tmp/kcal-eyecheck-20261208/report.md` 7절(/tmp라 재부팅 때 사라짐).
 - [ ] CLAUDE.md 줄이기(0018 작업 A): Opus 없는 플랜의 오류 모양은 모름. Windows 실행 미확인.
 - [ ] `paths` 없는 rules 옮기기(0018 작업 B): 실제 Claude 실행 1회 통과(2026-11-22, 5.3초, 모르는 키 0): 응답 방식 규칙 → 유지, `src/components` 규칙 → `paths`, 릴리스 절차 → 스킬 `cut-release`. 세 제안 모두 내용에 맞았다. 표본 1회라 다른 규칙 모양에서의 품질은 모름. 실제 실행 테스트는 한도 문을 거치지 않으니 남은 한도를 먼저 보고 돌린다: `cd src-tauri && cargo test --lib real_claude_proposes_where_rules_belong -- --ignored --nocapture`. 약점: 스킬로 옮기기 되돌리기 중 SKILL.md 지우기만 실패하면 기록 줄 없이 두 파일이 남고(뒤 되돌리기는 거절하고 수동 명령을 안내), 규칙이 심볼릭 링크면 링크가 끊긴다.
-- [ ] 빈 환경 화면을 **실제 창**에서 보기(2026-11-18까지는 미리보기로만 팝오버 라이트·대시보드 한국어·진단하기 880/760/640 폭 확인: 겹침·잘림·언어 섞임·콘솔 오류 0, 회색 글씨 대비 AA). 실제 창으로 본 것은 2026-11-17 빈 HOME 한 번뿐이다.
-- [ ] 실제 앱 눈 확인: 줄인 트레이 에이전트 탭의 실제 높이(미리보기 약 335px, 0023), 라이트 모드 대시보드의 선택 날 칸(회색 상자)이 무거운지.
-- [ ] Kiro MCP 안내(`bd1d17c`)를 실제 앱에서 보기: 진단하기 Kiro 탭의 사용 횟수 줄·JSON 복사·되돌리기 안내. 이 Mac은 최근 30일 Kiro 세션이 7,327개(대부분 kiro-run 작업자)라 `diagnoseUsageFiles` 기본 1,000개로는 약 일주일만 읽혀 `partial` → 제안이 안 뜬다(확인됨, 2026-11-28 실측). 보려면 설정에서 이 값을 올린다. 붙여 넣은 JSON으로 Kiro `/tools`에 서버가 실제로 뜨는지도 본다(추정: 작업 공간 항목이 통째로 대체하므로 뜬다).
+- [ ] 빈 환경 화면 실제 창: 2026-12-08 빈 HOME dev 앱으로 팝오버 라이트·대시보드 한국어 사용량·점검 탭 확인(겹침·잘림·언어 섞임 0). 남음: 대시보드 880/760/640 폭(이번엔 900만), 로드 중 콘솔 오류(후킹이 로드 뒤였음).
+- [ ] 라이트 대시보드 선택한 날 칸(회색 채움 + 1px 테두리)이 빈 날에는 링보다 눈에 띈다(2026-12-08 캡처). 테두리를 뺄지 사람이 정한다. 팝오버 창 높이 실측(2026-12-08): 개요 471·Claude 660·Codex 570·Kiro 501px. 미리보기 335px은 카드 부분(약 350)만이라 0023 목표가 창 전체였는지 다시 본다.
+- [ ] Kiro MCP 안내는 실제 앱에서 보임(2026-12-08: 사용 횟수 칩·JSON·명령 복사·되돌리기). 새로 나온 것: `diagnoseUsage*` 값을 바꿔도 사용 색인 캐시(5분)가 기간만 키로 써서 옛 `partial` 결과가 남고, 캐시 없는 첫 읽기가 세션 5,965개에서 120초를 넘겼다(확인됨). 고칠지: 캐시 키에 상한 값 포함. 남음: 붙여 넣은 JSON으로 Kiro `/tools`에 서버가 뜨는지(추정).
 - [ ] 추가 사용량(`extra_usage`)이 켜진 Claude 계정의 실제 응답 모양(0027 ③, 2026-11-19 구현은 CodexBar 소스 기준).
 
 ## 결정이 필요한 것
@@ -81,6 +80,7 @@
 - [ ] 코칭 경로·권한, 6층 검진.
 - [ ] 실제 rollout `payload.cwd` 형태(`\\?\C:\…`인지). `fsutil::is_inside`가 앞머리를 떼는 것은 단위 테스트만(`bad67dc`).
 - [ ] Windows 진단하기 적용·Undo 실기(미리보기는 2026-11-25 확인). `get_checks` 경로·id의 `\\?\` 앞머리가 화면에 보이는지도 함께 본다. 2026-11-27 `17ff298`: IPC에는 여전히 남고(`A2-claude-rules-paths:\\?\C:\…`, `file`·`folder`), 대시보드·팝오버 본문에는 안 보였다. 숨긴 카드는 펼칠 수 없어 안을 못 봤다.
+- [ ] Claude MCP 안내 `Read-Host | claude mcp add-json … -`(`d90e152`) 실기: 짧은 JSON과 1,100바이트 넘는 JSON 각각 추가·`get`·삭제. Windows PowerShell 5.1 `Read-Host` 줄 길이 한계는 모름.
 - [ ] **claude.ai 커넥터 `! Needs authentication`(2026-11-27, Windows, Claude Code 2.1.332).** 로컬 `plugin:` 줄에서 `⚠` 대신 `!`가 나왔다(확인됨). `coach/connectors.rs` `parse`가 `!`도 인증 필요로 읽게 고쳤다(2026-11-27, 단위 테스트). 다른 모르는 상태(예: `- Not configured`, claude.ai 줄에서 나오는지는 모름)는 지금처럼 결과 전체를 버린다(0031 "엄격히"). 남은 확인: 커넥터 하나를 인증 해제한 뒤 `claude mcp list`에서 claude.ai 줄도 `!`인지, kcal에 커넥터 행이 남는지.
 - [ ] **팝오버가 화면 아래로 잘린다(2026-11-27, Windows, 사용자 보고 + dev 앱 재현, 1920×1080·125%).** 열 때 개요 높이로 top이 잡히고(top 338, bottom 809, 쓸 수 있는 높이 816, 논리 px) 열린 채 Claude 탭(668)·세션 펼침(740)으로 자라면 bottom이 1007·1078로 나갔다(확인됨, MCP 측정). 2026-11-27 고침: `tray.rs` `resize`가 Windows에서 높이를 바꾼 뒤 다시 놓는다(작업 영역 위에 붙어 있으면 top, 아니면 bottom 고정, 작업 영역 안으로 자름, `refit_top` 단위 테스트). macOS로는 Windows 경로를 컴파일하지 못해(교차 빌드에 `llvm-rc` 없음) CI가 첫 컴파일 확인이다. 2026-11-27 `8deb5e7` Windows 실제 앱 확인: 탭 바꾸기·세션 펼치고 접기에서 bottom이 작업 영역 끝(816)에 고정되고 접으면 줄어든다. **새로 남음: 높이가 바뀔 때마다 폭이 약 14px씩 커져 오른쪽 화면 밖으로 나간다**(`resize`가 outer 폭을 읽어 inner로 씀, 0.1.0부터, `docs/platform/windows-log.md` 2026-11-27). 2026-11-27 고침: 폭을 `inner_size()`로 읽는다. 남은 확인: Windows 실제 앱에서 높이를 여러 번 바꿔도 폭 310 유지. x는 작업 영역 안으로 자르지 않는다(폭이 안 자라면 넘칠 일 없음, 추정). 내용이 작업 영역보다 높으면 아래가 잘린다(`ponytail:`).
 - [ ] **Windows 클론에서 `.claude/skills` 심볼릭 링크가 17바이트 텍스트 파일이 된다(2026-11-27, 확인됨).** `core.symlinks=false`(Git for Windows 기본)라 내용이 `../.agents/skills`인 일반 파일로 체크아웃된다. 그래서 이 기기의 Claude Code 세션에 `tauri-*` 프로젝트 스킬이 안 뜬다(`.kiro/skills`도 같은 구조라 같을 것, 추정). 고치는 방향: README에 `git clone -c core.symlinks=true`(개발자 모드·관리자 권한 필요)를 안내하거나 링크 대신 다른 방식을 쓴다. 2026-11-27 CONTRIBUTING "Setup"에 `git clone -c core.symlinks=true`를 적었다. 이미 받은 클론은 다시 받거나 `git config core.symlinks true` 뒤 `git checkout -- .claude/skills .kiro/skills`(추정).
