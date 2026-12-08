@@ -30,7 +30,7 @@
 ## 결정이 필요한 것
 
 - (2026-11-28 범위 결정 4건은 0003에 기록)
-- [ ] **자동 업데이트 남은 것(0032, 2026-12-02 구현).** ① 동료에게 정정: v0.1.5·v0.1.6에는 updater가 없어 설치 명령을 한 번 다시 실행해야 한다. ② GitHub secret `TAURI_SIGNING_PRIVATE_KEY`·`_PASSWORD` 등록 전에는 release 워크플로가 멈춘다(키는 이 Mac `~/.tauri/kcal-updater.*`, 백업 필요). ③ 미서명 macOS 설치본에서 updater 교체가 되는지 모름 → 첫 updater 포함 릴리스 다음 버전에서 실기 1회. 그 전까지 기본값은 수동. ④ Windows 자동 모드는 받기만 하고 재시작 때 설치 → 재시작 없이 종료하면 받은 것이 사라진다(diff-review F2, 다음 조회 때 다시 받음). ⑤ '지금 확인'이 실패해도 화면은 '아직 확인하지 못했어요.'만 남는다(실패 안내 없음, `latest.json` 404에서 확인됨).
+- [ ] **자동 업데이트 남은 것(0032, 2026-12-08 결정).** 사람이 할 일: ① 동료에게 정정(v0.1.5·v0.1.6에는 updater가 없어 설치 명령을 한 번 다시 실행). (② 2026-12-08 됨: GitHub secret 두 개 등록, 키 파일은 이 Mac + iCloud Drive `kcal-updater-backup`, 비밀번호는 이 Mac + 암호 앱 `kcal updater signing key`.) ③ 미서명 macOS 교체 실기는 updater가 든 첫 릴리스 다음 버전에서 1회(결정 2026-12-08). 그 전까지 기본값은 수동.
 
 ## 사용자 피드백 (2026-12-01 동료, v0.1.5)
 
@@ -60,6 +60,7 @@
 - Codex·Kiro 사실표(0017)와 코드의 차이 중 고치지 않은 것: (Kiro 세션 기록 위치는 2026-11-18 실측으로 맞음 확인, 0017.) Codex `project_root_markers`(한 줄 배열만)·`plugins._default.enabled`는 2026-11-18에 읽게 고쳤다. config에 section이 없는 설치된 Codex 플러그인은 아직 모른다(설치 목록 출처를 찾아야 함). 2026-11-22: 출처는 `codex plugin list`(설치·켜짐 상태를 보임, 원격 마켓플레이스까지 읽어 60초 넘게 걸림). 이 Mac에서 `chrome@openai-bundled`는 section이 없는데 "installed, enabled"이고 실제 프롬프트에 스킬이 실린다(확인됨) → kcal 시작 컨텍스트에서 빠진다. 같은 마켓플레이스의 `computer-use`·`unified-computer-use`는 section 없이 disabled라 로컬 파일(`marketplace.json` policy는 셋 다 같음)로는 켜짐 규칙을 못 가린다(모름). 고치려면 CLI를 불러야 하는데 2026-11-27 사용자 결정으로 그대로 둔다(느린 CLI·네트워크를 앱에 넣지 않음). Codex·Kiro의 다음 점검 후보: 2026-11-21 사실표 갱신에서 각 3개씩 6개가 나왔고(두 `refresh.md`의 "점검 후보"), Codex 빠른 모드 1개(`D-codex-fast-mode`)를 만들었다. 2026-11-22에 남은 5개와 Codex Max·Ultra effort를 더한 6개 안내 카드의 판정·문구·테스트를 추가했다(0017 "첫 점검 (Codex) 2차"·"첫 점검 (Kiro)"). Kiro V3 검색·자동 압축 2개는 저장 설정에 후보가 있을 때만 CLI `--version`으로 하한을 확인하며, 버전을 모르면 숨긴다.
 - Codex·Kiro 끄기 제안 정책(Codex MCP는 위 "진행 중"으로 풀림, 2026-11-21): 두 에이전트는 사용 기록을 읽는 출처가 없어(근거 없음) 플러그인·MCP 끄기를 제안하지 않고, 사용자가 직접 끌 수만 있다. Claude는 최근 30일 기록(세션 10개 이상)에서 한 번도 안 쓴 것만 제안한다. 같은 기준을 Codex·Kiro에 쓰려면 사용 기록 출처를 먼저 찾아야 한다(결정 0017·0022).
 - Codex 플러그인 매니페스트(2026-11-18, `plugins/build/plugins` 문서): skill 폴더는 기본 `skills/`, 호환 매니페스트 `.codex-plugin/plugin.json`의 `skills` 경로가 있으면 그것을 따르게 고쳤다(이 Mac 설치본 20개는 모두 `./skills/`이거나 없음, 확인됨). 플러그인 MCP 서버도 시작 컨텍스트에 센다(`ba4b9e3`): 매니페스트 `mcpServers`가 있으면 그것(이 Mac 설치본은 `"./.mcp.json"`), 없으면 루트 `mcp.json`(문서 "Fixed package paths", 2026-11-19 확인). 매니페스트가 안 가리키는 `.mcp.json`을 Codex가 읽는지는 모름. 남은 것: 명령(prompts) 필드는 문서에 없다. 최적화 칸의 "고친 것" 줄 문구는 적용한 때의 언어로 남는다.
+- Windows 자동 업데이트는 받기만 하고 "지금 재시작"에서 설치한다. 재시작 없이 끄면 받은 것이 사라지고 다음 조회 때 다시 받는다(diff-review F2). 그대로 둔다(사용자 결정 2026-12-08: 잃는 것은 다시 받는 비용뿐).
 - 영어 UI: 예전 변경 기록은 저장된 언어 그대로 보인다. pace ahead/behind와 "Setup"은 0009 용어표 그대로 남겼다.
 - 2차 점검(MEMORY.md 200줄·25KB 초과, 스킬 설명 1,536자·1% 예산)은 만들지 않는다(2026-11-21). 스킬 비용은 `/skill-doctor`가 맡고(0017 "범위": 이미 있는 점검은 안내만), MEMORY.md는 Claude Code가 쓸 때 검사하므로 사람이 손으로 고쳐 넘친 경우만 남는다. 그런 사용자 보고가 오면 다시 본다.
 - 문서 주소는 글자로만 보인다. opener 권한을 늘리지 않기로 했다(사용자 결정 2026-11-21).
