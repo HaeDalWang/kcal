@@ -30,7 +30,7 @@
 ## 결정이 필요한 것
 
 - (2026-11-28 범위 결정 4건은 0003에 기록)
-- [ ] **자동 업데이트 남은 것(0032, 2026-12-02 구현).** ① 동료에게 정정: v0.1.5·v0.1.6에는 updater가 없어 설치 명령을 한 번 다시 실행해야 한다. ② GitHub secret `TAURI_SIGNING_PRIVATE_KEY`·`_PASSWORD` 등록 전에는 release 워크플로가 멈춘다(키는 이 Mac `~/.tauri/kcal-updater.*`, 백업 필요). ③ 미서명 macOS 설치본에서 updater 교체가 되는지 모름 → 첫 updater 포함 릴리스 다음 버전에서 실기 1회. 그 전까지 기본값은 수동. ④ Windows 자동 모드는 받기만 하고 재시작 때 설치 → 재시작 없이 종료하면 받은 것이 사라진다(diff-review F2, 다음 조회 때 다시 받음). ⑤ '지금 확인'이 실패해도 화면은 '아직 확인하지 못했어요.'만 남는다(실패 안내 없음, `latest.json` 404에서 확인됨). ⑥ `docs/privacy.md`(GitHub 조회 추가)·`docs/design.md`(설정 업데이트 칸) 한 줄씩.
+- [ ] **자동 업데이트 남은 것(0032, 2026-12-02 구현).** ① 동료에게 정정: v0.1.5·v0.1.6에는 updater가 없어 설치 명령을 한 번 다시 실행해야 한다. ② GitHub secret `TAURI_SIGNING_PRIVATE_KEY`·`_PASSWORD` 등록 전에는 release 워크플로가 멈춘다(키는 이 Mac `~/.tauri/kcal-updater.*`, 백업 필요). ③ 미서명 macOS 설치본에서 updater 교체가 되는지 모름 → 첫 updater 포함 릴리스 다음 버전에서 실기 1회. 그 전까지 기본값은 수동. ④ Windows 자동 모드는 받기만 하고 재시작 때 설치 → 재시작 없이 종료하면 받은 것이 사라진다(diff-review F2, 다음 조회 때 다시 받음). ⑤ '지금 확인'이 실패해도 화면은 '아직 확인하지 못했어요.'만 남는다(실패 안내 없음, `latest.json` 404에서 확인됨).
 
 ## 사용자 피드백 (2026-12-01 동료, v0.1.5)
 

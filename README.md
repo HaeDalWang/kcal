@@ -113,7 +113,7 @@ The full table of what kcal reads, sends and writes, with the source file and fu
 It is as safe as the source you can read: this repository, built by [`release.yml`](.github/workflows/release.yml) on GitHub. Unsigned means Apple has not vetted it and I can't prove authorship with a certificate. If you'd rather not trust that, read the [privacy table](docs/privacy.md), grep the source, or build it yourself.
 
 **Does it send my data anywhere?**
-Your sessions, prompts and config contents are not uploaded by kcal. The only network calls are the usage endpoints, and the Claude handoff button if you press it. See [the privacy table](docs/privacy.md).
+Your sessions, prompts and config contents are not uploaded by kcal. The only network calls are the usage endpoints, the update check on GitHub, and the Claude handoff button if you press it. See [the privacy table](docs/privacy.md).
 
 **Why does it need my token?**
 Your limit left lives behind the same usage endpoint Claude Code uses, and that endpoint needs your login. kcal reads the token from the macOS Keychain or the Windows credentials file, uses it for that one request, and never refreshes or saves it. If the login read or the usage request fails (for example you deny the Keychain prompt), kcal shows no limit for Claude.
