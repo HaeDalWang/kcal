@@ -83,6 +83,21 @@ pub struct UsageIndex {
     /// Codex rollout에서 센 MCP·플러그인 사용(0022 Codex 갱신). 같은 구조를 따로 쓴다(세션 수·프로젝트가 에이전트마다 다르다).
     pub codex: Option<Box<UsageIndex>>,
     pub kiro: Option<Box<UsageIndex>>,
+    /// 이 결과를 만든 tuning 값. 캐시가 옛 설정으로 읽은 결과를 주지 않게 비교한다.
+    read_by: ReadKey,
+}
+
+/// `read`가 쓰는 tuning 값 전부(기간·상한·판정 기준).
+type ReadKey = (u64, usize, u64, usize, usize);
+
+fn read_key(tuning: &Tuning) -> ReadKey {
+    (
+        tuning.diagnose_usage_days,
+        tuning.diagnose_usage_files,
+        tuning.diagnose_usage_max_mib,
+        tuning.diagnose_min_sessions,
+        tuning.scope_min_uses,
+    )
 }
 
 /// 스위치 하나의 사용 횟수. TS 짝은 `ipc.ts` `SwitchUsage`.
@@ -498,6 +513,7 @@ pub fn read(home: &Path, tuning: &Tuning, now: f64) -> UsageIndex {
         is_partial: files.len() > limit,
         codex: Some(Box::new(codex::read(home, tuning, now))),
         kiro: Some(Box::new(usage_kiro::read(home, tuning, now))),
+        read_by: read_key(tuning),
         ..UsageIndex::default()
     };
     let bare = BareNames::load(home);
@@ -545,10 +561,10 @@ pub async fn index(app: &AppHandle, home: &Path, tuning: Tuning) -> Result<Usage
             |_| {},
         )
         .await?;
-    if cached.days == tuning.diagnose_usage_days {
+    if cached.read_by == read_key(&tuning) {
         return Ok(cached);
     }
-    // 기간 설정을 바꾼 직후: 이번 응답은 바로 새 기간으로 읽는다(캐시는 뒤에서 다시 계산 중).
+    // 기간·상한 설정을 바꾼 직후: 이번 응답은 바로 새 기간으로 읽는다(캐시는 뒤에서 다시 계산 중).
     let owned = home.to_path_buf();
     tauri::async_runtime::spawn_blocking(move || read(&owned, &tuning, now_secs()))
         .await
@@ -807,6 +823,39 @@ mod tests {
             ..Tuning::default()
         };
         assert!(!read(home.path(), &roomy, now()).is_partial);
+    }
+
+    #[test]
+    fn cached_index_is_stale_when_any_read_limit_changes() {
+        let home = TempDir::new("coach-usage-read-key");
+        let base = Tuning::default();
+        let index = read(home.path(), &base, now());
+        assert_eq!(index.read_by, read_key(&base));
+        let changed = [
+            Tuning {
+                diagnose_usage_days: 7,
+                ..base.clone()
+            },
+            Tuning {
+                diagnose_usage_files: 5,
+                ..base.clone()
+            },
+            Tuning {
+                diagnose_usage_max_mib: 64,
+                ..base.clone()
+            },
+            Tuning {
+                diagnose_min_sessions: 3,
+                ..base.clone()
+            },
+            Tuning {
+                scope_min_uses: 9,
+                ..base.clone()
+            },
+        ];
+        for tuning in &changed {
+            assert_ne!(index.read_by, read_key(tuning));
+        }
     }
 
     #[test]
