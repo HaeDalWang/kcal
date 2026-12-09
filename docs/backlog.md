@@ -8,7 +8,7 @@
 
 ## 진행 중
 
-- [ ] 미릴리스 `d90e152`(2026-12-08): Claude MCP 안내가 "`-` 명령 뒤 JSON 붙여 넣고 Ctrl-D"였는데 Claude Code 2.1.339는 stdin이 터미널이면 기다리지 않고 바로 끝나 v0.1.6 안내대로는 실패했다(확인됨, 재현). POSIX는 heredoc, Windows는 `Read-Host |`로 바꿨다(0022 갱신 2026-12-08). heredoc은 채운 비밀값이 셸 기록에 남는다(한계, 0022). 다음 릴리스에 들어간다.
+- [ ] v0.1.7(2026-12-09 태그): updater가 든 첫 릴리스, `d90e152` Claude MCP 안내 수정 포함. release workflow가 초안을 만든다. 사람이 할 일: 초안 확인 후 게시. 게시 뒤 `latest.json`이 `releases/latest/download/`에서 받아지는지 본다. 미서명 macOS 교체 실기(0032 ③)는 다음 버전(v0.1.8)에서 v0.1.7 → v0.1.8로 1회.
 
 ## 사람이 확인할 것 (실기·실계정)
 
