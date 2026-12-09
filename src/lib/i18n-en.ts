@@ -437,7 +437,7 @@ export const en: Messages = {
     diagnose: "Diagnose",
     diagnoseHint: "Turn plugins and MCP servers off, hide skill descriptions, or undo",
     claudeBuiltin:
-      "Claude Code checks these itself: /status lists broken agent, skill and command files and hook matchers that never match; claude doctor tests the API connection.",
+      "Claude Code checks these itself: /status lists broken agent, skill and command files and hook matchers that never match; claude doctor tests the API connection; /usage suggests what to cut in the current session (/clear, unused skills, subagent model).",
     loses: (text) => `You lose: ${text}`,
     fixedUnit: "fixed",
     progress: (fixed, total) => `${fixed} of ${total} fixed`,

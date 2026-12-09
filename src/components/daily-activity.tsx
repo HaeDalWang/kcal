@@ -207,7 +207,7 @@ export function DailyActivity({ days, selected, onSelect, settings, usages, only
               aria-pressed={i === selected}
               aria-label={`${dateText(day)}: ${ringsLabel(week[i])}`}
               onClick={() => onSelect(i)}
-              className="group flex w-full flex-col items-center gap-1.5 rounded-2xl py-2 outline-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring aria-pressed:bg-muted aria-pressed:ring-1 aria-pressed:ring-foreground/15"
+              className="group flex w-full flex-col items-center gap-1.5 rounded-2xl py-2 outline-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring aria-pressed:bg-muted dark:aria-pressed:ring-1 dark:aria-pressed:ring-foreground/15"
             >
               <span className="text-xs font-medium text-muted-foreground group-aria-pressed:font-semibold group-aria-pressed:text-foreground">
                 {t.daily.weekday(day)}

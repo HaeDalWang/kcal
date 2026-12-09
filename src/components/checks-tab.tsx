@@ -195,7 +195,7 @@ export function ChecksTab({ agents, focusKey, onShowEffect }: ChecksTabProps) {
               )}
             </div>
           </div>
-          {/* 이미 있는 점검은 안내만(0017 "범위"): 2.1.327 `/status`, 2.1.331 `claude doctor` API 연결. */}
+          {/* 이미 있는 점검은 안내만(0017 "범위"): 2.1.327 `/status`, 2.1.331 `claude doctor` API 연결, 2.1.339 `/usage` 세션 줄이기 제안. */}
           {agent === "claude" && (
             <p className="px-5 text-xs text-muted-foreground select-text">
               {t.checksView.claudeBuiltin}
