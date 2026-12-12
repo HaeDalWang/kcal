@@ -460,7 +460,8 @@ impl SettingsState {
             reason: None,
             ..now
         };
-        self.store(next, true)
+        // 타이머는 깨우지 않는다: command가 전역 폴더를 적용한 뒤 깨운다(먼저 깨우면 옛 폴더를 읽는다).
+        self.store(next, false)
     }
 
     /// 프론트엔드가 정한 화면 언어를 남긴다. 같으면 파일을 쓰지 않는다. 설정 변경 알림(타이머 깨우기)은 하지 않는다.
@@ -560,6 +561,7 @@ pub fn set_config_dirs(
 ) -> Result<Settings, AppError> {
     let next = state.set_config_dirs(&claude, &codex)?;
     apply_config_dirs(&next);
+    state.changed.notify_one();
     crate::context::prewarm(app.clone(), true);
     crate::tray::refresh(&app);
     if app.emit(SETTINGS_UPDATED_EVENT, &next).is_err() {
