@@ -282,6 +282,7 @@ const TUNING = {
   keychainTimeoutSecs: "required",
   kiroTimeoutSecs: "required",
   antigravityTimeoutSecs: "required",
+  antigravityDbTimeoutSecs: "required",
   codexSessionsToSearch: "required",
   kiroSessionsToSearch: "required",
   shapeSessionsToSearch: "required",

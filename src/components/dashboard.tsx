@@ -85,13 +85,13 @@ function EmptyGuide({
     (agent) => snapshot.agents.find((a) => a.agent === agent)?.checkedAt === null,
   );
   const hasRecords = settings.enabledAgents.some((agent) => {
-    // 기록이 없는 에이전트(기록 파일 없는 Antigravity)는 한도를 읽었으면 보여 줄 값이 있는 것이다.
+    // 기록이 없거나 비어 있어도 되는 에이전트(Antigravity)는 한도를 읽었으면 보여 줄 값이 있는 것이다(0033).
+    const usage = snapshot.agents.find((a) => a.agent === agent);
+    const isLimitRead = !!usage && !usage.reason && usage.windows.length > 0;
+    if (!hasFeature(agent, "records")) return isLimitRead;
     const m = metrics?.agents.find((a) => a.agent === agent);
-    if (!hasFeature(agent, "records") || (!m && hasFeature(agent, "optionalRecords"))) {
-      const usage = snapshot.agents.find((a) => a.agent === agent);
-      return !!usage && !usage.reason && usage.windows.length > 0;
-    }
-    return !!m && (m.bars.length > 0 || m.hourly.some((h) => h.requests > 0));
+    const hasData = !!m && (m.bars.length > 0 || m.hourly.some((h) => h.requests > 0));
+    return hasData || (hasFeature(agent, "optionalRecords") && isLimitRead);
   });
   // 모든 에이전트가 읽지 못한 상태면 `UnreadableNotices`가 이미 할 일을 말한다(같은 안내를 두 번 띄우지 않는다).
   const isAllUnreadable =

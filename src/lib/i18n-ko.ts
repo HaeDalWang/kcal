@@ -829,6 +829,7 @@ export const ko = {
       keychainTimeoutSecs: { label: "키체인", hint: "macOS에서만 써요" },
       kiroTimeoutSecs: { label: "kiro-cli" },
       antigravityTimeoutSecs: { label: "agy" },
+      antigravityDbTimeoutSecs: { label: "Antigravity 기록 읽기" },
       claudeHandoffTimeoutSecs: {
         label: "Claude에게 맡기기",
         hint: "넘으면 멈추고 파일은 그대로예요",

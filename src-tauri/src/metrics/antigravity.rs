@@ -19,7 +19,7 @@ pub(crate) fn db_path(home: &Path) -> PathBuf {
 }
 
 /// (마지막 바뀐 시각 유닉스 초, 단계 수). `cut` 이후만. 파일이 없거나 못 열면 `None`.
-fn read_rows(db: &Path, cut: f64) -> Option<Vec<(f64, u64)>> {
+fn read_rows(db: &Path, cut: f64, busy: std::time::Duration) -> Option<Vec<(f64, u64)>> {
     if !db.is_file() {
         return None;
     }
@@ -29,7 +29,7 @@ fn read_rows(db: &Path, cut: f64) -> Option<Vec<(f64, u64)>> {
     )
     .inspect_err(|e| eprintln!("kcal: Antigravity 기록을 열지 못했어요({e})"))
     .ok()?;
-    conn.busy_timeout(std::time::Duration::from_secs(2)).ok()?;
+    conn.busy_timeout(busy).ok()?;
     // strftime('%s')가 "+00:00" 꼬리와 소수초를 처리한다. 읽을 수 없는 시각은 NULL이라 걸러진다.
     let mut statement = conn
         .prepare(
@@ -53,7 +53,11 @@ fn read_rows(db: &Path, cut: f64) -> Option<Vec<(f64, u64)>> {
 
 /// 기록 파일이 없으면 `None`(화면은 이 에이전트의 기록 카드를 그리지 않는다).
 pub fn metrics(home: &Path, now: f64, tuning: &Tuning) -> Option<AgentMetrics> {
-    let rows = read_rows(&db_path(home), hourly_start(now, tuning.bar_days))?;
+    let rows = read_rows(
+        &db_path(home),
+        hourly_start(now, tuning.bar_days),
+        tuning.antigravity_db_timeout(),
+    )?;
     Some(from_rows(&rows, now, tuning.bar_days))
 }
 
@@ -121,13 +125,20 @@ mod tests {
         )
         .unwrap();
         // 쓰는 연결이 열린 채로 읽어도 된다.
-        let rows = read_rows(&db, 0.0).unwrap();
+        let rows = read_rows(&db, 0.0, std::time::Duration::from_secs(2)).unwrap();
         drop(conn);
         let mut steps: Vec<u64> = rows.iter().map(|r| r.1).collect();
         steps.sort();
         assert_eq!(steps, [2, 4]);
         assert!(rows.iter().all(|(ts, _)| *ts > 1.78e9));
-        assert!(read_rows(&dir.path().join("none.db"), 0.0).is_none());
+        assert!(
+            read_rows(
+                &dir.path().join("none.db"),
+                0.0,
+                std::time::Duration::from_secs(2)
+            )
+            .is_none()
+        );
     }
 
     /// 이 Mac의 실제 기록: `cargo test antigravity_real -- --ignored --nocapture`.
@@ -144,7 +155,7 @@ mod tests {
                 m
             },
         );
-        let rows = read_rows(&db_path(&home), 0.0).unwrap();
+        let rows = read_rows(&db_path(&home), 0.0, std::time::Duration::from_secs(2)).unwrap();
         println!(
             "conversations(all time)={} recent5h={:?}",
             rows.len(),

@@ -264,6 +264,29 @@ describe("Dashboard", () => {
     first.unmount();
     metricsStore.reset();
 
+    // 기록 파일은 있지만 최근 대화가 없어도(빈 막대·0 요청) 한도를 읽었으면 안내하지 않는다.
+    const metricsFixture = FIXTURE.get_metrics as { agents: { hourly: object[] }[] };
+    const emptyRecords = {
+      ...metricsFixture,
+      agents: [
+        {
+          ...metricsFixture.agents[0],
+          agent: "antigravity",
+          bars: [],
+          hourly: metricsFixture.agents[0].hourly.map((h) => ({ ...h, requests: 0 })),
+        },
+      ],
+    };
+    mockIPC((cmd) => (cmd === "get_metrics" ? emptyRecords : noMetrics("antigravity")(cmd)), {
+      shouldMockEvents: true,
+    });
+    const second = render(<Dashboard />);
+    await screen.findByRole("tablist");
+    await waitFor(() => expect(metricsStore.getSnapshot().value).not.toBeUndefined());
+    expect(screen.queryByText(/한 번 쓰고 새로고침하면/)).toBeNull();
+    second.unmount();
+    metricsStore.reset();
+
     mockIPC(noMetrics("claude"), { shouldMockEvents: true });
     render(<Dashboard />);
     await screen.findByText(/한 번 쓰고 새로고침하면/);

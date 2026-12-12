@@ -15,6 +15,7 @@
       "resetTolSecs": 600
     },
     "antigravityDailyRequests": 100,
+    "antigravityDbTimeoutSecs": 2,
     "antigravityIntervalSecs": 600,
     "antigravityTimeoutSecs": 15,
     "apiIntervalSecs": 300,
@@ -158,6 +159,13 @@
       "isInteger": true,
       "key": "antigravityTimeoutSecs",
       "max": 300.0,
+      "min": 1.0
+    },
+    {
+      "default": 2.0,
+      "isInteger": true,
+      "key": "antigravityDbTimeoutSecs",
+      "max": 60.0,
       "min": 1.0
     },
     {

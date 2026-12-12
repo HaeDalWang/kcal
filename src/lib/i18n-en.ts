@@ -834,6 +834,7 @@ export const en: Messages = {
       keychainTimeoutSecs: { label: "Keychain", hint: "macOS only" },
       kiroTimeoutSecs: { label: "kiro-cli" },
       antigravityTimeoutSecs: { label: "agy" },
+      antigravityDbTimeoutSecs: { label: "Antigravity history read" },
       claudeHandoffTimeoutSecs: {
         label: "Asking Claude",
         hint: "stops after this; files unchanged",

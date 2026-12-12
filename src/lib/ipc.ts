@@ -500,6 +500,7 @@ export type Tuning = {
   keychainTimeoutSecs: number;
   kiroTimeoutSecs: number;
   antigravityTimeoutSecs: number;
+  antigravityDbTimeoutSecs: number;
   codexSessionsToSearch: number;
   kiroSessionsToSearch: number;
   shapeSessionsToSearch: number;

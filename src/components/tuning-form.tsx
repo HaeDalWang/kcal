@@ -64,6 +64,7 @@ const FIELDS: Record<TuningKey, FieldInfo> = {
   keychainTimeoutSecs: { unit: "seconds", section: "timeouts" },
   kiroTimeoutSecs: { unit: "seconds", section: "timeouts" },
   antigravityTimeoutSecs: { unit: "seconds", section: "timeouts" },
+  antigravityDbTimeoutSecs: { unit: "seconds", section: "timeouts" },
   claudeHandoffTimeoutSecs: { unit: "minutes", section: "timeouts" },
   claudeHandoffMinRemaining: { unit: "percent", section: "limits" },
   codexSessionsToSearch: { unit: "count", section: "scan" },

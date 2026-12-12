@@ -17,6 +17,7 @@ export const DEFAULT_TUNING: Tuning = {
   keychainTimeoutSecs: 10,
   kiroTimeoutSecs: 30,
   antigravityTimeoutSecs: 15,
+  antigravityDbTimeoutSecs: 2,
   codexSessionsToSearch: 50,
   kiroSessionsToSearch: 50,
   shapeSessionsToSearch: 5,
