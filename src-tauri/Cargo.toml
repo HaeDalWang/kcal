@@ -30,6 +30,8 @@ tauri-plugin-mcp-bridge = { version = "0.13.2", optional = true }
 ruzstd = "0.9.1"
 tauri-plugin-autostart = "2"
 tauri-plugin-updater = "2"
+# Antigravity 기록(conversation_summaries.db, SQLite WAL)을 읽기 전용으로 읽는다(결정 0034). 순수 Rust 구현이 없어 C SQLite를 번들한다.
+rusqlite = { version = "0.44", default-features = false, features = ["bundled"] }
 
 [features]
 mcp = ["dep:tauri-plugin-mcp-bridge"]

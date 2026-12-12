@@ -111,3 +111,29 @@ it("selecting one tab with two enabled agents keeps the solid ring", async () =>
   expect(container.querySelectorAll('svg[width="104"] circle[pathLength]')).toHaveLength(1);
   expect(screen.queryByText("model-a")).toBeNull();
 });
+
+it("Antigravity counts requests against its daily request share", async () => {
+  setLanguage("ko");
+  serve(["antigravity"], false);
+  expect(await screen.findByText("요청(단계)")).toBeTruthy();
+  expect(screen.getByText("하루 몫 100번")).toBeTruthy();
+});
+
+it("Antigravity draws no ring card when metrics have no entry for it (no record file)", async () => {
+  setLanguage("ko");
+  mockIPC((cmd) => (cmd === "get_metrics" ? { computedAt: day.toISOString(), agents: [] } : null), {
+    shouldMockEvents: true,
+  });
+  const { container } = render(
+    <DailyActivity
+      days={[day]}
+      selected={0}
+      onSelect={() => {}}
+      usages={undefined}
+      settings={{ ...settingsFixture, enabledAgents: ["antigravity"] } as Settings}
+    />,
+  );
+  await new Promise((r) => setTimeout(r, 50));
+  expect(container.querySelector("svg")).toBeNull();
+  expect(screen.queryByText("기록 없음")).toBeNull();
+});

@@ -34,6 +34,7 @@ export const DEFAULT_TUNING: Tuning = {
   largeContextTokens: 130000,
   dailyGoalPercent: 14,
   kiroDailyCredits: 0,
+  antigravityDailyRequests: 100,
   compareDays: 7,
   checkModelDays: 30,
   checkAlertMin: 1,

@@ -92,6 +92,7 @@ const FIELDS: Record<TuningKey, FieldInfo> = {
   checkAlertMin: { unit: "count", section: "display" },
   dailyGoalPercent: { unit: "points", section: "display" },
   kiroDailyCredits: { unit: "credits", section: "display" },
+  antigravityDailyRequests: { unit: "times", section: "display" },
   marathonRequests: { unit: "times", section: "pattern" },
   largeContextTokens: { unit: "tokens", section: "pattern" },
   "advanced.goodR2": { unit: "ratio", section: "advanced" },

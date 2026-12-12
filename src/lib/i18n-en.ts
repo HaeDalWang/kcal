@@ -225,8 +225,10 @@ export const en: Messages = {
     modelEstimate: "Estimated usage allocated by hourly input token share",
     date: (day) => dateText.format(day),
     weekday: (day) => weekday.format(day),
-    amount: (value, isCredits) => (isCredits ? `${value} credits` : `${value}%`),
-    unit: (isCredits) => (isCredits ? "credits" : "% of weekly limit"),
+    amount: (value, unit) =>
+      ({ percent: `${value}%`, credits: `${value} credits`, requests: `${value} requests` })[unit],
+    unit: (unit) =>
+      ({ percent: "% of weekly limit", credits: "credits", requests: "requests (steps)" })[unit],
     goal: (goal) => ` / daily share ${goal}`,
     goalLabel: (goal) => `Daily share ${goal}`,
     today: "Today",
@@ -889,6 +891,10 @@ export const en: Messages = {
       checkAlertMin: { label: "Cards needed for a check alert" },
       dailyGoalPercent: { label: "Daily share (Claude/Codex)", hint: "of the weekly limit" },
       kiroDailyCredits: { label: "Kiro daily share", hint: "0 = monthly limit ÷ days in month" },
+      antigravityDailyRequests: {
+        label: "Antigravity daily share",
+        hint: "Requests (steps) per day. The ring fills at this count",
+      },
       marathonRequests: { label: "Long session", hint: "requests" },
       largeContextTokens: { label: "Large context", hint: "input per request" },
       "advanced.goodR2": {

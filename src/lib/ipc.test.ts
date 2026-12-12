@@ -299,6 +299,7 @@ const TUNING = {
   largeContextTokens: "required",
   dailyGoalPercent: "required",
   kiroDailyCredits: "required",
+  antigravityDailyRequests: "required",
   compareDays: "required",
   checkModelDays: "required",
   checkAlertMin: "required",

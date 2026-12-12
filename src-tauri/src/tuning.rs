@@ -76,6 +76,7 @@ pub const CLAUDE_AUTO_COMPACT_WINDOW_RANGE: RangeInclusive<u64> = 100_000..=1_00
 const DAILY_GOAL_PERCENT_RANGE: RangeInclusive<u64> = 1..=100;
 /// 0 = 자동(월 한도 ÷ 그 달 일수).
 const KIRO_DAILY_CREDITS_RANGE: RangeInclusive<u64> = 0..=100_000;
+const ANTIGRAVITY_DAILY_REQUESTS_RANGE: RangeInclusive<u64> = 1..=100_000;
 const COMPARE_DAYS_RANGE: RangeInclusive<u64> = 1..=30;
 const CHECK_MODEL_DAYS_RANGE: RangeInclusive<u64> = 1..=180;
 const CHECK_ALERT_MIN_RANGE: RangeInclusive<u64> = 1..=20;
@@ -233,6 +234,8 @@ pub struct Tuning {
     pub daily_goal_percent: u64,
     /// 대시보드(0015): Kiro 하루 몫(크레딧). 0이면 월 한도 ÷ 그 달 일수.
     pub kiro_daily_credits: u64,
+    /// 대시보드(0034): Antigravity 하루 몫(요청 수). 한도가 %·크레딧이 아니라 요청 수로 센다.
+    pub antigravity_daily_requests: u64,
     /// 처방 효과(0016): 기준 시각 앞뒤로 비교하는 기간(일). 주간 요약도 이 기간이다.
     pub compare_days: u64,
     /// 최적화 점검(0017 첫 점검): 효과 없는 설정을 판정할 때 보는 최근 Claude 기록 기간(일).
@@ -297,6 +300,7 @@ impl Default for Tuning {
             large_context_tokens: 130_000,
             daily_goal_percent: 14,
             kiro_daily_credits: 0,
+            antigravity_daily_requests: 100,
             compare_days: 7,
             check_model_days: 30,
             check_alert_min: 1,
@@ -381,7 +385,7 @@ impl Tuning {
 
     /// 필드마다 (spec, 범위 안인가). `spec.default`에는 `self`의 값이 들어간다(`spec()`은 기본값으로 부른다).
     /// 검증과 화면용 spec이 이 표 하나를 쓴다. `good_r2 < range_r2`이면 두 필드 모두 범위 밖이다.
-    fn fields(&self) -> [(TuningFieldSpec, bool); 51] {
+    fn fields(&self) -> [(TuningFieldSpec, bool); 52] {
         let a = &self.advanced;
         let r2_order = a.good_r2 >= a.range_r2;
         let (good_r2, good_ok) = field("advanced.goodR2", a.good_r2, &R2_RANGE);
@@ -517,6 +521,11 @@ impl Tuning {
                 "kiroDailyCredits",
                 self.kiro_daily_credits,
                 &KIRO_DAILY_CREDITS_RANGE,
+            ),
+            field(
+                "antigravityDailyRequests",
+                self.antigravity_daily_requests,
+                &ANTIGRAVITY_DAILY_REQUESTS_RANGE,
             ),
             field("compareDays", self.compare_days, &COMPARE_DAYS_RANGE),
             field(
