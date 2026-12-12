@@ -2,6 +2,7 @@ import { Switch } from "@base-ui/react/switch";
 import { useEffect, useState } from "react";
 
 import { CopyCommand } from "@/components/coach-view";
+import { SettingRow } from "@/components/settings-row";
 import { GROUP_CLASS, ROW_CLASS } from "@/components/tuning-form";
 import { t } from "@/lib/i18n";
 import { errorMessage, getStatusCommandLine, setStatusCommand, type Settings } from "@/lib/ipc";
@@ -51,18 +52,24 @@ export function StatusCommandSection({ isOn, onSaved }: StatusCommandSectionProp
   return (
     <div className="flex flex-col">
       <div className={GROUP_CLASS}>
-        <label className={`${ROW_CLASS} text-sm`}>
-          <span className="flex-1">{t.settings.statusCommand}</span>
-          <Switch.Root
-            checked={isOn}
-            disabled={isSaving}
-            onCheckedChange={toggle}
-            aria-describedby="status-command-hint"
-            className="inline-flex h-5 w-8 shrink-0 items-center rounded-full bg-input p-0.5 outline-none focus-visible:ring-3 focus-visible:ring-ring data-checked:bg-primary data-disabled:cursor-not-allowed data-disabled:opacity-50"
-          >
-            <Switch.Thumb className="size-4 rounded-full bg-background transition-transform data-checked:translate-x-3 motion-reduce:transition-none" />
-          </Switch.Root>
-        </label>
+        <SettingRow
+          rowId="statusCommand"
+          label={t.settings.statusCommand}
+          description={t.settings.window.statusCommandDesc}
+          detail={t.settings.statusCommandHint}
+        >
+          {(a11y) => (
+            <Switch.Root
+              {...a11y}
+              checked={isOn}
+              disabled={isSaving}
+              onCheckedChange={toggle}
+              className="inline-flex h-5 w-8 shrink-0 items-center rounded-full bg-input p-0.5 outline-none focus-visible:ring-3 focus-visible:ring-ring data-checked:bg-primary data-disabled:cursor-not-allowed data-disabled:opacity-50"
+            >
+              <Switch.Thumb className="size-4 rounded-full bg-background transition-transform data-checked:translate-x-3 motion-reduce:transition-none" />
+            </Switch.Root>
+          )}
+        </SettingRow>
         {isOn && command && (
           <div className={`${ROW_CLASS} text-sm`}>
             <div className="min-w-0 flex-1">
@@ -71,9 +78,6 @@ export function StatusCommandSection({ isOn, onSaved }: StatusCommandSectionProp
           </div>
         )}
       </div>
-      <p id="status-command-hint" className="mt-1 px-1.5 text-xs text-muted-foreground">
-        {t.settings.statusCommandHint}
-      </p>
       {error && (
         <p role="alert" className="mt-1 px-1.5 text-xs text-destructive">
           {error}

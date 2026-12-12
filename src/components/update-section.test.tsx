@@ -4,7 +4,7 @@ import { mockIPC } from "@tauri-apps/api/mocks";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "@/App";
-import { SettingsView } from "@/components/settings-view";
+import { SettingsWindow } from "@/components/settings-window";
 import { statusLine } from "@/components/update-section";
 import { setLanguage } from "@/lib/i18n";
 import { UPDATE_STATUS_EVENT, type Settings, type UpdateStatus } from "@/lib/ipc";
@@ -22,14 +22,18 @@ const current: Settings = { ...(settings as Settings), updateMode: "manual" };
 type Calls = { cmd: string; args: unknown }[];
 
 /** 업데이트 command를 흉내 낸다. `status`는 `get_update_status`와 `check_update`의 답. */
-function mock(status: UpdateStatus, install: UpdateStatus = READY): Calls {
+function mock(
+  status: UpdateStatus,
+  install: UpdateStatus = READY,
+  overrides: Partial<Settings> = {},
+): Calls {
   const calls: Calls = [];
   mockIPC(
     (cmd, args) => {
       calls.push({ cmd, args });
       switch (cmd) {
         case "get_settings":
-          return current;
+          return { ...current, ...overrides };
         case "plugin:app|version":
           return "0.1.6";
         case "get_update_status":
@@ -57,6 +61,12 @@ function mock(status: UpdateStatus, install: UpdateStatus = READY): Calls {
   return calls;
 }
 
+/** 설정 창을 열고 "업데이트" 분류로 간다. */
+async function renderUpdatePage() {
+  render(<SettingsWindow />);
+  fireEvent.click(await screen.findByRole("button", { name: "업데이트" }));
+}
+
 const names = (calls: Calls) => calls.map((call) => call.cmd);
 
 describe("statusLine", () => {
@@ -72,12 +82,13 @@ describe("statusLine", () => {
   });
 });
 
-describe("SettingsView update section", () => {
+describe("settings window update page", () => {
   it("defaults to manual, saves the picked mode and shows the current version", async () => {
     const calls = mock(IDLE);
-    const onSaved = vi.fn();
-    render(<SettingsView settings={current} onSaved={onSaved} onBack={() => {}} />);
-    const control = screen.getByRole("combobox", { name: "업데이트 방식" }) as HTMLSelectElement;
+    await renderUpdatePage();
+    const control = (await screen.findByRole("combobox", {
+      name: "업데이트 방식",
+    })) as HTMLSelectElement;
     expect(control.value).toBe("manual");
     expect(
       within(control)
@@ -88,7 +99,7 @@ describe("SettingsView update section", () => {
     expect(await screen.findByText("0.1.6", { selector: "span.tabular-nums" })).toBeTruthy();
 
     fireEvent.change(control, { target: { value: "auto" } });
-    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    await waitFor(() => expect(names(calls)).toContain("set_settings"));
     const save = calls.find((call) => call.cmd === "set_settings");
     expect(save?.args).toEqual({ enabledAgents: current.enabledAgents, updateMode: "auto" });
   });
@@ -97,6 +108,7 @@ describe("SettingsView update section", () => {
     let fail = true;
     mockIPC(
       (cmd) => {
+        if (cmd === "get_settings") return current;
         if (cmd === "get_update_status") return IDLE;
         if (cmd === "check_update")
           return fail
@@ -106,7 +118,7 @@ describe("SettingsView update section", () => {
       },
       { shouldMockEvents: true },
     );
-    render(<SettingsView settings={current} onSaved={() => {}} onBack={() => {}} />);
+    await renderUpdatePage();
     await screen.findByText(/^최신 버전이에요/);
     fireEvent.click(screen.getByRole("button", { name: "지금 확인" }));
     expect(await screen.findByText("확인하지 못했어요.")).toBeTruthy();
@@ -118,7 +130,7 @@ describe("SettingsView update section", () => {
 
   it("checks now and shows only the last checked time, never an error", async () => {
     const calls = mock(IDLE);
-    render(<SettingsView settings={current} onSaved={() => {}} onBack={() => {}} />);
+    await renderUpdatePage();
     await screen.findByText(/^최신 버전이에요/);
     fireEvent.click(screen.getByRole("button", { name: "지금 확인" }));
     await waitFor(() => expect(names(calls)).toContain("check_update"));
@@ -130,7 +142,7 @@ describe("SettingsView update section", () => {
 
   it("installs an available version, then offers restart", async () => {
     const calls = mock(AVAILABLE);
-    render(<SettingsView settings={current} onSaved={() => {}} onBack={() => {}} />);
+    await renderUpdatePage();
     expect(await screen.findByText("v0.2.0 있음")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "설치" }));
     expect(await screen.findByText("v0.2.0 설치함")).toBeTruthy();
@@ -142,6 +154,7 @@ describe("SettingsView update section", () => {
   it("shows an install failure and keeps the install button", async () => {
     mockIPC(
       (cmd) => {
+        if (cmd === "get_settings") return current;
         if (cmd === "get_update_status") return AVAILABLE;
         if (cmd === "install_update")
           return Promise.reject({ kind: "invalid_input", message: "설치 실패" });
@@ -149,7 +162,7 @@ describe("SettingsView update section", () => {
       },
       { shouldMockEvents: true },
     );
-    render(<SettingsView settings={current} onSaved={() => {}} onBack={() => {}} />);
+    await renderUpdatePage();
     await screen.findByText("v0.2.0 있음");
     fireEvent.click(screen.getByRole("button", { name: "설치" }));
     expect(await screen.findByRole("alert")).toHaveProperty("textContent", "설치 실패");
@@ -158,7 +171,7 @@ describe("SettingsView update section", () => {
 
   it("follows update-status events without polling", async () => {
     mock(IDLE);
-    render(<SettingsView settings={current} onSaved={() => {}} onBack={() => {}} />);
+    await renderUpdatePage();
     await screen.findByText(/^최신 버전이에요/);
     await act(() => emit(UPDATE_STATUS_EVENT, AVAILABLE));
     expect(await screen.findByText("v0.2.0 있음")).toBeTruthy();
@@ -168,19 +181,14 @@ describe("SettingsView update section", () => {
   });
 
   it("has no Korean text in the English update section", async () => {
-    mock(AVAILABLE);
+    mock(AVAILABLE, READY, { language: "en", resolvedLanguage: "en" });
     setLanguage("en");
-    render(
-      <SettingsView
-        settings={{ ...current, language: "en" }}
-        onSaved={() => {}}
-        onBack={() => {}}
-      />,
-    );
+    render(<SettingsWindow />);
+    fireEvent.click(await screen.findByRole("button", { name: "Updates" }));
     await screen.findByText("v0.2.0 available");
     // 언어 선택의 "한국어"는 영어 화면에서도 그대로다(0021). 업데이트 칸만 본다.
-    const section = screen.getByRole("combobox", { name: "Update mode" }).closest("div.flex-col");
-    const text = section?.textContent ?? "";
+    await screen.findByRole("combobox", { name: "Update mode" });
+    const text = screen.getByRole("main").textContent ?? "";
     expect(text).toContain("Check now");
     expect(text).toContain("Manual");
     expect(text).not.toMatch(HANGUL);

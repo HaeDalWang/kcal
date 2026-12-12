@@ -12,6 +12,7 @@ import { CARD, DailyActivity, DayPicker } from "@/components/daily-activity";
 import { HEALTH_TITLE_ID, HealthCompare } from "@/components/health-compare";
 import { RateLine } from "@/components/rate-line";
 import { reasonStateKind, StateText } from "@/components/state-text";
+import { Settings as SettingsIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AgentSection, useUsageSnapshot } from "@/components/usage-popover";
@@ -23,6 +24,7 @@ import {
   initialDashboardAgent,
   initialDashboardTab,
   onDashboardTab,
+  openSettings,
   refreshAll,
   type Agent,
   type AgentUsage,
@@ -298,6 +300,15 @@ export function Dashboard() {
               {view.tab === "usage" && (
                 <DayPicker days={days} selected={selected} onSelect={select} />
               )}
+              <Button
+                variant="outline"
+                onClick={() =>
+                  openSettings().catch((reason: unknown) => setRefreshError(errorMessage(reason)))
+                }
+              >
+                <SettingsIcon aria-hidden />
+                {t.app.settingsButton}
+              </Button>
               <Button variant="outline" onClick={refresh}>
                 {t.app.refresh}
               </Button>

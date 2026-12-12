@@ -53,6 +53,25 @@ function mock(): string[] {
   return calls;
 }
 
+describe("Dashboard settings button", () => {
+  it("opens the settings window from one button left of refresh", async () => {
+    const calls: string[] = [];
+    mockIPC(
+      (cmd) => {
+        calls.push(cmd);
+        return FIXTURE[cmd] ?? null;
+      },
+      { shouldMockEvents: true },
+    );
+    render(<Dashboard />);
+    const button = await screen.findByRole("button", { name: "설정" });
+    expect(screen.getAllByRole("button", { name: "설정" })).toHaveLength(1);
+    expect(button.nextElementSibling?.textContent).toBe("새로고침");
+    fireEvent.click(button);
+    await waitFor(() => expect(calls).toContain("open_settings"));
+  });
+});
+
 const tab = (name: string) => screen.getByRole("tab", { name });
 const isSelected = (name: string) => tab(name).getAttribute("aria-selected") === "true";
 

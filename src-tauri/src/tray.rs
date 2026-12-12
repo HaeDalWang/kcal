@@ -29,6 +29,10 @@ const POPOVER: &str = "popover";
 const DASHBOARD: &str = "dashboard";
 const DASHBOARD_SIZE: (f64, f64) = (900.0, 700.0);
 const DASHBOARD_MIN_SIZE: (f64, f64) = (560.0, 400.0);
+/// 설정 창(docs/decisions/0038). TS 짝은 `ipc.ts`의 `SETTINGS_WINDOW`.
+const SETTINGS: &str = "settings";
+const SETTINGS_SIZE: (f64, f64) = (720.0, 600.0);
+const SETTINGS_MIN_SIZE: (f64, f64) = (560.0, 420.0);
 const TRAY_ID: &str = "kcal";
 const QUIT_ID: &str = "quit";
 const OPEN_DASHBOARD_ID: &str = "open-dashboard";
@@ -246,6 +250,32 @@ pub async fn open_dashboard<R: Runtime>(
     Ok(())
 }
 
+/// 설정 창을 보여 준다(없으면 만든다). 팝오버는 숨긴다. 창을 만드는 command라 `open_dashboard`처럼 async다.
+#[tauri::command]
+pub async fn open_settings<R: Runtime>(app: AppHandle<R>) -> Result<(), AppError> {
+    if let Some(popover) = app.get_webview_window(POPOVER) {
+        let _ = popover.hide();
+    }
+    let window = match app.get_webview_window(SETTINGS) {
+        Some(window) => window,
+        None => WebviewWindowBuilder::new(&app, SETTINGS, WebviewUrl::App("index.html".into()))
+            .title(settings_title())
+            .inner_size(SETTINGS_SIZE.0, SETTINGS_SIZE.1)
+            .min_inner_size(SETTINGS_MIN_SIZE.0, SETTINGS_MIN_SIZE.1)
+            .resizable(true)
+            .decorations(true)
+            .build()
+            .map_err(|error| {
+                eprintln!("open_settings: {error}");
+                AppError::Internal
+            })?,
+    };
+    let _ = window.unminimize();
+    let _ = window.show();
+    let _ = window.set_focus();
+    Ok(())
+}
+
 #[tauri::command]
 pub fn quit_app<R: Runtime>(app: AppHandle<R>) {
     app.exit(0);
@@ -274,6 +304,10 @@ pub fn setup<R: Runtime>(app: &App<R>) -> tauri::Result<()> {
 
 fn dashboard_title() -> &'static str {
     pick("kcal 대시보드", "kcal Dashboard")
+}
+
+fn settings_title() -> &'static str {
+    pick("kcal 설정", "kcal Settings")
 }
 
 /// 우클릭 메뉴. 언어가 바뀌면 `relabel`이 새로 만들어 바꿔 단다.
@@ -306,6 +340,9 @@ pub fn relabel<R: Runtime>(app: &AppHandle<R>) {
     }
     if let Some(window) = app.get_webview_window(DASHBOARD) {
         let _ = window.set_title(dashboard_title());
+    }
+    if let Some(window) = app.get_webview_window(SETTINGS) {
+        let _ = window.set_title(settings_title());
     }
     refresh(app);
 }

@@ -1,12 +1,12 @@
 import { ChevronRight } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 
+import { rowDomId } from "@/components/settings-row";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   errorMessage,
   isAppError,
-  POPOVER_HEIGHT_RANGE,
   type AdvancedTuning,
   type Settings,
   type Tuning,
@@ -117,12 +117,9 @@ const CHEVRON_CLASS =
   "size-4 shrink-0 text-muted-foreground transition-transform group-open/disclosure:rotate-90 motion-reduce:transition-none";
 
 const unitLabel = (unit: Unit) => t.tuning.units[unit];
-const KEYS = Object.keys(FIELDS) as TuningKey[];
+export const TUNING_KEYS = Object.keys(FIELDS) as TuningKey[];
+const KEYS = TUNING_KEYS;
 const ADVANCED_PREFIX = "advanced.";
-
-/** 머리(뒤로)·저장 줄·종료 줄 높이를 뺀 나머지만 스크롤 영역으로 쓴다(팝오버 상한 800 안). */
-const CHROME_PX = 160;
-const SCROLL_MAX_PX = POPOVER_HEIGHT_RANGE.max - CHROME_PX;
 
 type Edits = Partial<Record<TuningKey, string>>;
 
@@ -178,19 +175,17 @@ type TuningFormProps = {
   isSaving: boolean;
   /** 저장. 실패하면 Rust 오류로 reject한다. */
   onSave: (tuning: Tuning) => Promise<void>;
-  /** 스크롤 영역 맨 위(에이전트 토글 등). */
-  children: ReactNode;
-  /** 스크롤 영역 맨 아래(버전 줄). */
-  footer?: ReactNode;
+  /** 스크롤 영역 맨 위(페이지 머리). */
+  header?: ReactNode;
 };
 
-/** tuning 전 필드 편집. 바꾼 필드만 문자열로 들고 있다가 "저장" 때 검사·변환한다. */
-export function TuningForm({ settings, isSaving, onSave, children, footer }: TuningFormProps) {
+/** tuning 전 필드 편집(설정 창 "조절 값" 페이지). 바꾼 필드만 문자열로 들고 있다가 "저장" 때 검사·변환한다.
+ * 페이지 전체가 스크롤 영역이고, 저장·기본값으로 줄은 페이지 아래에 고정한다. */
+export function TuningForm({ settings, isSaving, onSave, header }: TuningFormProps) {
   const [edits, setEdits] = useState<Edits>({});
   const [errors, setErrors] = useState<Edits>({});
   const [protectedFolders, setProtectedFolders] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
-  const [isTuningOpen, setIsTuningOpen] = useState(false);
   const [isAdvancedOpen, setIsAdvancedOpen] = useState(false);
   const specs = new Map(settings.tuningSpec.map((spec) => [spec.key, spec]));
   const current = (key: TuningKey) => toDisplay(key, readTuning(settings.tuning, key));
@@ -198,7 +193,6 @@ export function TuningForm({ settings, isSaving, onSave, children, footer }: Tun
 
   const showErrors = (next: Edits) => {
     setErrors(next);
-    if (Object.keys(next).length > 0) setIsTuningOpen(true);
     if (Object.keys(next).some((key) => key.startsWith(ADVANCED_PREFIX))) setIsAdvancedOpen(true);
   };
 
@@ -282,7 +276,7 @@ export function TuningForm({ settings, isSaving, onSave, children, footer }: Tun
       .join(" · ");
     const unit = unitLabel(info.unit);
     return (
-      <div key={key} className="flex flex-col py-1">
+      <div key={key} id={rowDomId(`tuning-${key}`)} className="flex scroll-mt-2 flex-col py-1">
         <div className="flex min-h-6 items-center gap-2">
           <label htmlFor={id} className="min-w-0 flex-1 text-sm">
             {info.label}
@@ -303,7 +297,11 @@ export function TuningForm({ settings, isSaving, onSave, children, footer }: Tun
           <span className="w-9 text-xs text-muted-foreground">{unit}</span>
         </div>
         {sub && (
-          <p id={`${id}-sub`} className="text-xs text-pretty text-muted-foreground tabular-nums">
+          <p
+            id={`${id}-sub`}
+            data-setting-desc
+            className="text-xs text-pretty text-muted-foreground tabular-nums"
+          >
             {sub}
           </p>
         )}
@@ -319,82 +317,72 @@ export function TuningForm({ settings, isSaving, onSave, children, footer }: Tun
   const keysOf = (section: Section) => KEYS.filter((key) => FIELDS[key].section === section);
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col">
-      <div
-        className="flex flex-col gap-3 overflow-y-auto px-3 py-2"
-        style={{ maxHeight: SCROLL_MAX_PX }}
-      >
-        {children}
-        {/* 조절 값은 기본으로 접는다. 저장 줄도 펼쳤을 때만 보인다(에이전트·언어는 바로 저장). */}
+    <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5">
+        {header}
+        <div id={rowDomId("tuning-protectedFolders")} className="flex scroll-mt-2 flex-col">
+          <label htmlFor="tuning-protectedFolders" className="flex flex-col gap-1 text-sm">
+            {t.sessions.protectedFolders}
+          </label>
+          <p
+            id="tuning-protectedFolders-sub"
+            data-setting-desc
+            className="mb-1 text-xs text-muted-foreground"
+          >
+            {t.sessions.protectedHint}
+          </p>
+          <textarea
+            id="tuning-protectedFolders"
+            aria-describedby="tuning-protectedFolders-sub"
+            value={protectedFolders ?? settings.tuning.sessionProtectedFolders.join("\n")}
+            onChange={(event) => setProtectedFolders(event.target.value)}
+            disabled={isSaving}
+            rows={3}
+            className="w-full resize-y rounded-md border bg-background p-2 text-xs select-text focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
+          />
+        </div>
+        {SECTIONS.map((section) => (
+          <fieldset key={section} className="flex flex-col">
+            <legend className={CAPTION_CLASS}>{t.tuning.sections[section]}</legend>
+            <div className={GROUP_CLASS}>{keysOf(section).map(renderField)}</div>
+          </fieldset>
+        ))}
         <details
-          open={isTuningOpen}
-          onToggle={(event) => setIsTuningOpen(event.currentTarget.open)}
-          className="group/disclosure flex flex-col gap-3"
+          open={isAdvancedOpen}
+          onToggle={(event) => setIsAdvancedOpen(event.currentTarget.open)}
+          className="group/disclosure flex flex-col gap-1.5"
         >
           <summary className={DISCLOSURE_CLASS}>
-            <span className="flex-1">{t.tuning.title}</span>
+            <span className="flex-1">{t.tuning.advanced}</span>
             <ChevronRight className={CHEVRON_CLASS} aria-hidden />
           </summary>
-          {/* WebKit은 <details> 안을 flex로 놓지 않아 gap이 안 먹는다. 묶음 사이 간격은 이 div가 준다. */}
-          <div className="flex flex-col gap-4 pt-3">
-            <label className="flex flex-col gap-1 text-sm">
-              {t.sessions.protectedFolders}
-              <textarea
-                value={protectedFolders ?? settings.tuning.sessionProtectedFolders.join("\n")}
-                onChange={(event) => setProtectedFolders(event.target.value)}
-                disabled={isSaving}
-                rows={3}
-                className="w-full resize-y rounded-md border bg-background p-2 text-xs select-text focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
-                placeholder={t.sessions.protectedHint}
-              />
-            </label>
-            {SECTIONS.map((section) => (
-              <fieldset key={section} className="flex flex-col">
-                <legend className={CAPTION_CLASS}>{t.tuning.sections[section]}</legend>
-                <div className={GROUP_CLASS}>{keysOf(section).map(renderField)}</div>
-              </fieldset>
-            ))}
-            <details
-              open={isAdvancedOpen}
-              onToggle={(event) => setIsAdvancedOpen(event.currentTarget.open)}
-              className="group/disclosure flex flex-col gap-1.5"
-            >
-              <summary className={DISCLOSURE_CLASS}>
-                <span className="flex-1">{t.tuning.advanced}</span>
-                <ChevronRight className={CHEVRON_CLASS} aria-hidden />
-              </summary>
-              <div className="flex flex-col gap-1.5 pt-1.5">
-                <p className="px-1.5 text-xs text-muted-foreground">{t.tuning.advancedNote}</p>
-                <div className={GROUP_CLASS}>{keysOf("advanced").map(renderField)}</div>
-              </div>
-            </details>
+          <div className="flex flex-col gap-1.5 pt-1.5">
+            <p className="px-1.5 text-xs text-muted-foreground">{t.tuning.advancedNote}</p>
+            <div className={GROUP_CLASS}>{keysOf("advanced").map(renderField)}</div>
           </div>
         </details>
-        {footer}
       </div>
-      {isTuningOpen && (
-        <div className="flex flex-col gap-1.5 border-t px-3 py-2">
-          {formError && (
-            <p role="alert" className="text-xs text-destructive">
-              {formError}
-            </p>
-          )}
-          <div className="flex justify-end gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={resetToDefaults}
-              disabled={isSaving}
-            >
-              {t.tuning.reset}
-            </Button>
-            <Button type="submit" size="sm" disabled={!isDirty || isSaving}>
-              {isSaving ? t.tuning.saving : t.tuning.save}
-            </Button>
-          </div>
+      <div className="flex flex-col gap-1.5 border-t px-5 py-2">
+        {formError && (
+          <p role="alert" className="text-xs text-destructive">
+            {formError}
+          </p>
+        )}
+        <div className="flex justify-end gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={resetToDefaults}
+            disabled={isSaving}
+          >
+            {t.tuning.reset}
+          </Button>
+          <Button type="submit" size="sm" disabled={!isDirty || isSaving}>
+            {isSaving ? t.tuning.saving : t.tuning.save}
+          </Button>
         </div>
-      )}
+      </div>
     </form>
   );
 }

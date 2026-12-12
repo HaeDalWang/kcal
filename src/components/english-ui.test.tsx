@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "@/App";
 import { Dashboard } from "@/components/dashboard";
+import { SettingsWindow } from "@/components/settings-window";
 import { healthStore } from "@/components/health-compare";
 import { currentLanguage, resolveLanguage } from "@/lib/i18n";
 import { en } from "@/lib/i18n-en";
@@ -101,7 +102,7 @@ describe("English UI", () => {
     expect(resolveLanguage("en", "ko-KR")).toBe("en");
   });
 
-  it("shows no Hangul on the popover overview, each agent tab and settings", async () => {
+  it("shows no Hangul on the popover overview and each agent tab", async () => {
     mock();
     const { container } = render(<App />);
     await screen.findByRole("tab", { name: /Overview/ });
@@ -125,17 +126,28 @@ describe("English UI", () => {
         expect(hangulIn(container), "trim entry").toEqual([]);
       }
     }
+  });
 
-    fireEvent.click(
-      within(screen.getByRole("navigation", { name: "Menu" })).getByText("Settings…"),
-    );
-    await screen.findByRole("combobox", { name: "Language" });
-    expect(screen.getByRole("option", { name: "한국어" })).toBeTruthy();
-    // 언어 선택지의 "한국어"는 모국어 이름이라 예외.
-    expect(
-      hangulIn(container).filter((x) => x !== "text: 한국어"),
-      "settings",
-    ).toEqual([]);
+  it("shows no Hangul on any settings window page, search results or empty search", async () => {
+    mock();
+    const { container } = render(<SettingsWindow />);
+    const nav = await screen.findByRole("navigation", { name: "Settings categories" });
+    for (const name of ["General", "Menu bar", "Agents", "Agent command", "Updates", "Tuning"]) {
+      fireEvent.click(within(nav).getByRole("button", { name }));
+      await screen.findByRole("heading", { name });
+      // 언어 선택의 "한국어"는 모국어 이름이라 예외.
+      expect(
+        hangulIn(container).filter((x) => x !== "text: 한국어"),
+        name,
+      ).toEqual([]);
+    }
+    const search = screen.getByRole("searchbox", { name: "Search settings" });
+    fireEvent.change(search, { target: { value: "interval" } });
+    await screen.findByRole("button", { name: /Kiro check interval/ });
+    expect(hangulIn(container), "search").toEqual([]);
+    fireEvent.change(search, { target: { value: "zzzzqq" } });
+    await screen.findByText("No matching settings");
+    expect(hangulIn(container), "no match").toEqual([]);
   });
 
   it(

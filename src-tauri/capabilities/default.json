@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "popover·dashboard 창 기본 권한. core:default(앱·창·이벤트 등 Tauri 코어 기본값)만 허용한다.",
-  "windows": ["popover", "dashboard"],
+  "description": "popover·dashboard·settings 창 기본 권한. core:default(앱·창·이벤트 등 Tauri 코어 기본값)만 허용한다.",
+  "windows": ["popover", "dashboard", "settings"],
   "permissions": ["core:default"]
 }

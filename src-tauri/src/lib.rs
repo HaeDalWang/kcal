@@ -108,6 +108,7 @@ pub fn run() {
             updater::restart_for_update,
             tray::fit_popover_height,
             tray::open_dashboard,
+            tray::open_settings,
             tray::quit_app
         ])
         .setup(|app| {

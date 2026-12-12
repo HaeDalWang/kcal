@@ -135,17 +135,16 @@ describe("popover menu", () => {
     );
   });
 
-  it("puts focus back on the settings row after leaving settings with Escape", async () => {
-    mock(THIS_MAC_CHECKS);
+  it("opens the settings window from the menu row and from the comma shortcut", async () => {
+    const calls = mock(THIS_MAC_CHECKS);
     render(<App />);
     await checksItem();
     fireEvent.click(within(menu()).getByRole("button", { name: /^설정/ }));
-    fireEvent.keyDown(await waitFor(() => document.activeElement as HTMLElement), {
-      key: "Escape",
-    });
-    await waitFor(() =>
-      expect(document.activeElement).toBe(within(menu()).getByRole("button", { name: /^설정/ })),
-    );
+    await waitFor(() => expect(calls.filter((c) => c.cmd === "open_settings")).toHaveLength(1));
+    fireEvent.keyDown(window, { key: ",", ctrlKey: true });
+    await waitFor(() => expect(calls.filter((c) => c.cmd === "open_settings")).toHaveLength(2));
+    // 팝오버 안에는 설정 화면이 없다: 탭이 그대로 있다.
+    expect(screen.getByRole("tablist")).toBeTruthy();
   });
 
   it("opens the dashboard with the D shortcut shown on its row", async () => {

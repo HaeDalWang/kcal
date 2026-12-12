@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { SettingRow } from "@/components/settings-row";
 import { CAPTION_CLASS, GROUP_CLASS } from "@/components/tuning-form";
 import { t } from "@/lib/i18n";
 import { errorMessage, setConfigDirs, type Settings } from "@/lib/ipc";
@@ -36,36 +37,44 @@ export function ConfigDirsSection({ settings, onSaved }: ConfigDirsSectionProps)
   };
 
   const field = (
+    rowId: string,
     label: string,
     value: string,
     set: (value: string) => void,
     placeholder: string,
   ) => (
-    <label className="flex flex-col gap-0.5 px-1.5 py-1 text-sm">
-      <span>{label}</span>
-      <input
-        value={value}
-        disabled={isSaving}
-        placeholder={placeholder}
-        spellCheck={false}
-        onChange={(event) => set(event.target.value)}
-        onBlur={commit}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") event.currentTarget.blur();
-        }}
-        className={INPUT_CLASS}
-      />
-    </label>
+    <SettingRow
+      rowId={rowId}
+      label={label}
+      description={t.settings.window.configDirDesc}
+      detail={t.settings.configDirs.hint}
+      isStacked
+    >
+      {(a11y) => (
+        <input
+          {...a11y}
+          value={value}
+          disabled={isSaving}
+          placeholder={placeholder}
+          spellCheck={false}
+          onChange={(event) => set(event.target.value)}
+          onBlur={commit}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") event.currentTarget.blur();
+          }}
+          className={INPUT_CLASS}
+        />
+      )}
+    </SettingRow>
   );
 
   return (
     <fieldset className="flex flex-col">
       <legend className={CAPTION_CLASS}>{t.settings.configDirs.title}</legend>
       <div className={GROUP_CLASS}>
-        {field(t.settings.configDirs.claude, claude, setClaude, "~/.claude")}
-        {field(t.settings.configDirs.codex, codex, setCodex, "~/.codex")}
+        {field("claudeDir", t.settings.configDirs.claude, claude, setClaude, "~/.claude")}
+        {field("codexDir", t.settings.configDirs.codex, codex, setCodex, "~/.codex")}
       </div>
-      <p className="mt-1 px-1.5 text-xs text-muted-foreground">{t.settings.configDirs.hint}</p>
       {error && (
         <p role="alert" className="mt-1 px-1.5 text-xs text-destructive">
           {error}

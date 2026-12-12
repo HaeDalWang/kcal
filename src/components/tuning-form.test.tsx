@@ -28,9 +28,7 @@ describe("TuningForm platform fields", () => {
           }}
           isSaving={false}
           onSave={async () => {}}
-        >
-          {null}
-        </TuningForm>,
+        />,
       );
       expect(Boolean(container.querySelector("#tuning-keychainTimeoutSecs"))).toBe(hasKeychain);
       expect(container.querySelector("#tuning-httpTimeoutSecs")).not.toBeNull();
@@ -60,11 +58,8 @@ it("saves protected folders as an array alongside numeric session tuning", async
       }}
       isSaving={false}
       onSave={onSave}
-    >
-      {null}
-    </TuningForm>,
+    />,
   );
-  fireEvent.click(screen.getByText("조절 값 (기본값이면 충분해요)"));
   fireEvent.change(screen.getByLabelText("세션 보호 폴더"), {
     target: { value: "/work/protected\n\n /work/other " },
   });

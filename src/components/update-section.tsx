@@ -1,7 +1,8 @@
 import { useState } from "react";
 
 import { StateText } from "@/components/state-text";
-import { GROUP_CLASS, ROW_CLASS } from "@/components/tuning-form";
+import { SettingRow } from "@/components/settings-row";
+import { GROUP_CLASS } from "@/components/tuning-form";
 import { Button } from "@/components/ui/button";
 import { t } from "@/lib/i18n";
 import {
@@ -61,71 +62,73 @@ export function UpdateSection({ version, mode, isSaving, onPickMode }: UpdateSec
   return (
     <div className="flex flex-col">
       <div className={GROUP_CLASS}>
-        <label className={`${ROW_CLASS} text-sm`}>
-          <span className="flex-1">{t.update.mode}</span>
-          <select
-            value={mode}
-            disabled={isSaving}
-            aria-describedby="update-mode-hint"
-            onChange={(event) => onPickMode(event.target.value as UpdateMode)}
-            className={SELECT_CLASS}
-          >
-            {(["manual", "auto"] as const).map((choice) => (
-              <option key={choice} value={choice}>
-                {t.update.modeOptions[choice]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className={`${ROW_CLASS} text-sm`}>
-          <span className="flex-1">
-            {t.update.version}
-            {version && (
-              <span className="ml-1.5 text-muted-foreground tabular-nums">{version}</span>
-            )}
-          </span>
-          <Button
-            type="button"
-            variant="outline"
-            size="xs"
-            disabled={busy !== null || isDownloading}
-            onClick={() => run("check", checkUpdate)}
-          >
-            {busy === "check" ? t.update.checking : t.update.check}
-          </Button>
-        </div>
-        {line && (
-          <div className={`${ROW_CLASS} text-sm`} aria-live="polite">
-            <span className="flex-1">{line}</span>
-            {status?.phase === "available" && (
+        <SettingRow rowId="updateMode" label={t.update.mode} description={t.update.modeHint[mode]}>
+          {(a11y) => (
+            <select
+              {...a11y}
+              value={mode}
+              disabled={isSaving}
+              onChange={(event) => onPickMode(event.target.value as UpdateMode)}
+              className={SELECT_CLASS}
+            >
+              {(["manual", "auto"] as const).map((choice) => (
+                <option key={choice} value={choice}>
+                  {t.update.modeOptions[choice]}
+                </option>
+              ))}
+            </select>
+          )}
+        </SettingRow>
+        <SettingRow
+          rowId="updateVersion"
+          label={
+            <>
+              {t.update.version}
+              {version && (
+                <span className="ml-1.5 text-muted-foreground tabular-nums">{version}</span>
+              )}
+            </>
+          }
+          description={<span aria-live="polite">{line ?? t.settings.window.versionDesc}</span>}
+        >
+          {() => (
+            <span className="flex items-center gap-1.5">
+              {status?.phase === "available" && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="xs"
+                  disabled={busy !== null}
+                  onClick={() => run("install", installUpdate)}
+                >
+                  {busy === "install" ? t.update.installing : t.update.install}
+                </Button>
+              )}
+              {status?.phase === "ready" && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="xs"
+                  onClick={() =>
+                    restartForUpdate().catch((reason: unknown) => setError(errorMessage(reason)))
+                  }
+                >
+                  {t.update.restart}
+                </Button>
+              )}
               <Button
                 type="button"
                 variant="outline"
                 size="xs"
-                disabled={busy !== null}
-                onClick={() => run("install", installUpdate)}
+                disabled={busy !== null || isDownloading}
+                onClick={() => run("check", checkUpdate)}
               >
-                {busy === "install" ? t.update.installing : t.update.install}
+                {busy === "check" ? t.update.checking : t.update.check}
               </Button>
-            )}
-            {status?.phase === "ready" && (
-              <Button
-                type="button"
-                variant="outline"
-                size="xs"
-                onClick={() =>
-                  restartForUpdate().catch((reason: unknown) => setError(errorMessage(reason)))
-                }
-              >
-                {t.update.restart}
-              </Button>
-            )}
-          </div>
-        )}
+            </span>
+          )}
+        </SettingRow>
       </div>
-      <p id="update-mode-hint" className="mt-1 px-1.5 text-xs text-muted-foreground">
-        {t.update.modeHint[mode]}
-      </p>
       {checkFailure && (
         <StateText kind="setup" className="mt-1 px-1.5">
           {checkFailure}

@@ -9,7 +9,6 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { SettingsView } from "@/components/settings-view";
 import { StateText } from "@/components/state-text";
 import { UsagePopover, type PopoverTab } from "@/components/usage-popover";
 import { alertCount, alertLabel, trimSummary } from "@/lib/check-copy";
@@ -21,6 +20,7 @@ import {
   getSwitches,
   installUpdate,
   openDashboard,
+  openSettings,
   quitApp,
   refreshAll,
   restartForUpdate,
@@ -130,16 +130,11 @@ function useOnFocus<T>(read: () => Promise<T>, label: string): T | null {
   return value;
 }
 
-type View = "usage" | "settings";
-
 export function App() {
   const ref = useRef<HTMLDivElement>(null);
-  const { settings, setSettings, error: settingsError } = useSettings();
+  const { settings, error: settingsError } = useSettings();
   const [updateStatus, setUpdateStatus] = useUpdateStatus();
   const [actionError, setActionError] = useState<string | null>(null);
-  const [view, setView] = useState<View>("usage");
-  // 설정에서 돌아오면 메뉴의 "설정" 버튼이 새로 그려진다. 키보드 사용자를 그 자리로 돌려보낸다.
-  const isBackFromSettings = useRef(false);
   // 마지막으로 보던 탭. 메모리에만 둔다(팝오버를 닫았다 열어도 유지).
   const [selected, setSelected] = useState<PopoverTab>("overview");
   const checks = useOnFocus<CoachCheck[]>(getChecks, "get_checks");
@@ -176,7 +171,7 @@ export function App() {
     action().catch((reason: unknown) => setActionError(errorMessage(reason)));
   };
 
-  // 단축키. 설정 화면에서는 대시보드·새로고침·설정 단축키를 무시한다.
+  // 단축키.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (!(IS_MAC ? event.metaKey : event.ctrlKey)) return;
@@ -184,15 +179,15 @@ export function App() {
       if (key === "q") {
         event.preventDefault();
         void quitApp();
-      } else if (view === "usage" && key === "d") {
+      } else if (key === "d") {
         event.preventDefault();
         run(openDashboard);
-      } else if (view === "usage" && key === "r") {
+      } else if (key === "r") {
         event.preventDefault();
         run(refreshAll);
-      } else if (view === "usage" && key === ",") {
+      } else if (key === ",") {
         event.preventDefault();
-        setView("settings");
+        run(openSettings);
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -208,17 +203,7 @@ export function App() {
         </StateText>
       )}
       {!settingsError && !settings && <StateText kind="loading" className="p-3" />}
-      {settings && view === "settings" && (
-        <SettingsView
-          settings={settings}
-          onSaved={setSettings}
-          onBack={() => {
-            isBackFromSettings.current = true;
-            setView("usage");
-          }}
-        />
-      )}
-      {settings && view === "usage" && (
+      {settings && (
         <UsagePopover
           agents={settings.enabledAgents}
           selected={tab}
@@ -235,50 +220,36 @@ export function App() {
         </p>
       )}
       <nav aria-label={t.app.menu} className="border-t p-1.5">
-        {view === "usage" && (
-          <>
-            <button type="button" onClick={() => run(openDashboard)} className={MENU_ITEM}>
-              <MenuLabel icon={<LayoutDashboard />} label={t.app.dashboard} shortcut={hint("D")} />
-            </button>
-            {/* 최적화·진단하기는 대시보드 점검 탭(docs/decisions/0017 "화면 자리"). 여기는 알림만. */}
-            <button
-              type="button"
-              onClick={() => run(() => openDashboard("checks"))}
-              className={MENU_ITEM}
-            >
-              <MenuLabel
-                icon={<Stethoscope />}
-                label={t.app.checks}
-                badge={hasAlert ? <AlertBadge count={alerts} /> : undefined}
-              />
-            </button>
-            {/* 새 버전이 있을 때만 나오는 한 줄(docs/design.md "트레이는 결론만"). */}
-            {updateStatus?.version && updateStatus.phase !== "idle" && (
-              <UpdateItem
-                status={updateStatus}
-                onInstall={() => run(() => installUpdate().then(setUpdateStatus))}
-                onRestart={() => run(restartForUpdate)}
-              />
-            )}
-            <Separator className="my-[6px]" />
-            <button type="button" onClick={() => run(refreshAll)} className={MENU_ITEM}>
-              <MenuLabel icon={<RefreshCw />} label={t.app.refresh} shortcut={hint("R")} />
-            </button>
-            <button
-              type="button"
-              ref={(el) => {
-                if (el && isBackFromSettings.current) {
-                  isBackFromSettings.current = false;
-                  el.focus();
-                }
-              }}
-              onClick={() => setView("settings")}
-              className={MENU_ITEM}
-            >
-              <MenuLabel icon={<Settings />} label={t.app.settings} shortcut={hint(",")} />
-            </button>
-          </>
+        <button type="button" onClick={() => run(openDashboard)} className={MENU_ITEM}>
+          <MenuLabel icon={<LayoutDashboard />} label={t.app.dashboard} shortcut={hint("D")} />
+        </button>
+        {/* 최적화·진단하기는 대시보드 점검 탭(docs/decisions/0017 "화면 자리"). 여기는 알림만. */}
+        <button
+          type="button"
+          onClick={() => run(() => openDashboard("checks"))}
+          className={MENU_ITEM}
+        >
+          <MenuLabel
+            icon={<Stethoscope />}
+            label={t.app.checks}
+            badge={hasAlert ? <AlertBadge count={alerts} /> : undefined}
+          />
+        </button>
+        {/* 새 버전이 있을 때만 나오는 한 줄(docs/design.md "트레이는 결론만"). */}
+        {updateStatus?.version && updateStatus.phase !== "idle" && (
+          <UpdateItem
+            status={updateStatus}
+            onInstall={() => run(() => installUpdate().then(setUpdateStatus))}
+            onRestart={() => run(restartForUpdate)}
+          />
         )}
+        <Separator className="my-[6px]" />
+        <button type="button" onClick={() => run(refreshAll)} className={MENU_ITEM}>
+          <MenuLabel icon={<RefreshCw />} label={t.app.refresh} shortcut={hint("R")} />
+        </button>
+        <button type="button" onClick={() => run(openSettings)} className={MENU_ITEM}>
+          <MenuLabel icon={<Settings />} label={t.app.settings} shortcut={hint(",")} />
+        </button>
         <button type="button" onClick={() => void quitApp()} className={MENU_ITEM}>
           <MenuLabel icon={<Power />} label={t.app.quit} shortcut={hint("Q")} />
         </button>

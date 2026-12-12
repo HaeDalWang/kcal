@@ -434,6 +434,14 @@ export function refreshAll(): Promise<void> {
 /** Rust `tray::DASHBOARD`. */
 export const DASHBOARD_WINDOW = "dashboard";
 
+/** Rust `tray::SETTINGS`. */
+export const SETTINGS_WINDOW = "settings";
+
+/** 설정 창을 열고(없으면 만든다) 팝오버를 숨긴다. */
+export function openSettings(): Promise<void> {
+  return invoke("open_settings");
+}
+
 /** Rust `tray::DashboardTab`. 대시보드 창 머리 아래 탭. */
 export type DashboardTab = "usage" | "checks";
 

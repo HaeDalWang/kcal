@@ -308,3 +308,10 @@ fn growing_popover_under_top_edge_keeps_its_top_and_stays_inside() {
     assert_eq!(refit_top(40.0, 400.0, 600.0, area), 40.0);
     assert_eq!(refit_top(500.0, 300.0, 900.0, area), 40.0);
 }
+
+#[test]
+fn settings_window_title_follows_ui_language() {
+    use crate::i18n::{Lang, with_lang};
+    assert_eq!(with_lang(Lang::Ko, settings_title), "kcal 설정");
+    assert_eq!(with_lang(Lang::En, settings_title), "kcal Settings");
+}
