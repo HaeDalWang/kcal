@@ -91,6 +91,7 @@ fn current() -> Overrides {
 }
 
 /// 재지정된 Claude 폴더. macOS Keychain 항목이 폴더마다 달라 기본 항목을 못 쓰는 판단에 쓴다.
+#[cfg(target_os = "macos")]
 pub fn claude_override() -> Option<PathBuf> {
     current().claude
 }

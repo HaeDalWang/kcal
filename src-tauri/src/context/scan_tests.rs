@@ -579,6 +579,7 @@ fn antigravity_reads_verified_rules_skills_and_mcp_once_and_empty_home_is_empty(
     assert!(got.items.is_empty() && got.warnings.is_empty());
 
     let home = TempDir::new("scan-agy");
+    #[cfg_attr(not(unix), allow(unused_variables))]
     let rules = home.write(".gemini/GEMINI.md", "rule");
     #[cfg(unix)]
     std::os::unix::fs::symlink(&rules, home.path().join(".gemini/AGENTS.md")).unwrap();
