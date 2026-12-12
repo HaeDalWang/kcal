@@ -41,6 +41,10 @@ curl -fsSL https://raw.githubusercontent.com/HaeDalWang/kcal/main/install.sh | s
 
 </details>
 
+### Linux (실험적)
+
+소스 빌드만 됩니다(`pnpm tauri:build`, [Tauri Linux 라이브러리](https://v2.tauri.app/start/prerequisites/#linux) 필요). Linux는 트레이 클릭 이벤트가 없어 팝오버가 없습니다. 트레이 메뉴의 **대시보드 열기**를 쓰세요. GNOME은 트레이 아이콘을 보려면 AppIndicator 확장이 필요합니다. 설치 파일과 자동 업데이트는 아직 없고, 실제 Linux 데스크톱에서는 **시험하지 않았습니다**(CI가 컴파일·테스트만 합니다).
+
 ### Windows (x64)
 
 최신 릴리스에서 [kcal-windows-x64-setup.exe](https://github.com/HaeDalWang/kcal/releases/latest/download/kcal-windows-x64-setup.exe)를 받아 실행하세요. 설치 파일은 **서명되지 않았습니다**. SmartScreen에 **Windows protected your PC(Windows의 PC 보호)**가 나오면 **More info(추가 정보) → Run anyway(실행)**를 누르세요. 조직 정책이 이 선택을 막을 수 있습니다.
@@ -147,7 +151,7 @@ kcal은 세션, 프롬프트, 설정 내용을 올리지 않습니다. 네트워
 Electron이 아니라 Tauri 앱입니다(Rust + 시스템 WebView: macOS는 WebKit, Windows는 WebView2). Apple M5 Mac에서 릴리스 빌드를 에이전트 설정 없이 5분 그대로 두었을 때(한 번 측정) 메인 프로세스의 CPU 시간은 0.02초였고, 메모리 footprint는 24MB에 팝오버를 그리는 WebKit 프로세스 약 40MB를 더한 값이었습니다(그 프로세스들의 CPU 시간은 0.02초에 들어 있지 않습니다). 활동 상태 보기의 RSS는 공유 페이지까지 세서 메인 프로세스만 약 91MB로 보였습니다. 에이전트가 설정되어 있으면 타이머로 한도도 조회하는데, 그 경우는 아직 재지 않았습니다.
 
 **Windows와 Linux는요?**
-Windows x64: [설치 방법과 한계](#windows-x64)를 보세요. Linux: 지원하지 않습니다.
+Windows x64: [설치 방법과 한계](#windows-x64)를 보세요. Linux: 실험적입니다. [Linux](#linux-실험적)를 보세요.
 
 **어떻게 삭제하나요?**
 

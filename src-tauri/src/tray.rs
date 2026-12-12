@@ -31,6 +31,10 @@ const DASHBOARD_SIZE: (f64, f64) = (900.0, 700.0);
 const DASHBOARD_MIN_SIZE: (f64, f64) = (560.0, 400.0);
 const TRAY_ID: &str = "kcal";
 const QUIT_ID: &str = "quit";
+const OPEN_DASHBOARD_ID: &str = "open-dashboard";
+/// Linux는 트레이 클릭 이벤트와 `tray.rect()`가 없어(Tauri 문서) 팝오버를 열 수 없다(0037).
+/// 진입점은 메뉴의 "대시보드 열기"뿐이다. cfg!라 다른 OS에서도 컴파일된다.
+const POPOVER_SUPPORTED: bool = !cfg!(target_os = "linux");
 /// 팝오버가 열린 채 아이콘을 누르면 blur(숨김) 다음에 click이 온다. 그 click으로 다시 열지 않는다.
 const BLUR_CLICK_GUARD: Duration = Duration::from_millis(300);
 /// 첫 실행 팝오버는 트레이가 만들어진 뒤 아이콘 위치(rect)가 잡힐 때까지 기다렸다가 연다.
@@ -275,7 +279,17 @@ fn dashboard_title() -> &'static str {
 /// 우클릭 메뉴. 언어가 바뀌면 `relabel`이 새로 만들어 바꿔 단다.
 fn tray_menu<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     let quit = MenuItem::with_id(app, QUIT_ID, pick("종료", "Quit"), true, None::<&str>)?;
-    Menu::with_items(app, &[&quit])
+    if POPOVER_SUPPORTED {
+        return Menu::with_items(app, &[&quit]);
+    }
+    let open = MenuItem::with_id(
+        app,
+        OPEN_DASHBOARD_ID,
+        pick("대시보드 열기", "Open dashboard"),
+        true,
+        None::<&str>,
+    )?;
+    Menu::with_items(app, &[&open, &quit])
 }
 
 /// 화면 언어가 바뀐 뒤(0021): 메뉴·tooltip·열린 대시보드 창 제목을 그 언어로 바꾼다.
@@ -305,9 +319,19 @@ fn build_tray<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
         .on_menu_event(|app, event| {
             if event.id() == QUIT_ID {
                 app.exit(0);
+            } else if event.id() == OPEN_DASHBOARD_ID {
+                let app = app.clone();
+                tauri::async_runtime::spawn(async move {
+                    if let Err(error) = open_dashboard(app, None, None).await {
+                        eprintln!("tray menu: open dashboard: {error:?}");
+                    }
+                });
             }
         })
         .on_tray_icon_event(|tray, event| {
+            if !POPOVER_SUPPORTED {
+                return;
+            }
             if let TrayIconEvent::Click {
                 button: MouseButton::Left,
                 button_state: MouseButtonState::Up,
@@ -394,6 +418,16 @@ fn toggle_popover<R: Runtime>(app: &AppHandle<R>, rect: Rect) {
 /// 끝내 아이콘 위치(rect)나 놓을 화면을 못 찾으면 아무것도 하지 않는다(엉뚱한 곳에 띄우지 않는다).
 /// 보이는 팝오버는 포커스를 잃으면 숨으므로(`setup`), 열 때 포커스를 준다. 아이콘 클릭과 같다.
 pub fn show_once<R: Runtime>(app: &AppHandle<R>) {
+    if !POPOVER_SUPPORTED {
+        // Linux: 팝오버를 못 여니 첫 실행엔 대시보드를 연다(트레이가 안 보이는 데스크톱에서도 앱이 떴음을 알게).
+        let app = app.clone();
+        tauri::async_runtime::spawn(async move {
+            if let Err(error) = open_dashboard(app, None, None).await {
+                eprintln!("first run: open dashboard: {error:?}");
+            }
+        });
+        return;
+    }
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         for _ in 0..FIRST_RUN_TRIES {
