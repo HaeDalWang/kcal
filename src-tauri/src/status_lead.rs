@@ -3,7 +3,7 @@
 use time::OffsetDateTime;
 
 /// 창의 시작. 5h·7d는 고정 길이, 월은 `resetsAt`에서 달력 1개월을 뺀 시각(`pace.ts`의 `windowLength`와 같다).
-/// 그 달에 없는 날(3월 31일 - 1개월)은 JS `setMonth`처럼 다음 달로 넘어간다(= 3월 3일). 계산은 UTC.
+/// 그 달에 없는 날(3월 31일 - 1개월)은 JS `setUTCMonth`처럼 다음 달로 넘어간다(= 3월 3일). 계산은 UTC.
 fn window_start(id: &str, resets_at: OffsetDateTime) -> Option<OffsetDateTime> {
     match id {
         "5h" => Some(resets_at - time::Duration::hours(5)),

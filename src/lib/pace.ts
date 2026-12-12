@@ -16,11 +16,11 @@ export function formatDuration(ms: number): string {
   return `${Math.floor(minutes / 1440)}d ${Math.floor((minutes % 1440) / 60)}h`;
 }
 
-/** 창 길이(ms). 월 창은 `resetsAt`에서 달력 1개월을 뺀 시각이 시작이다. */
+/** 창 길이(ms). 월 창은 `resetsAt`에서 UTC 달력 1개월을 뺀 시각이 시작이다(`kcal status`의 `status_lead.rs`와 같다). */
 function windowLength(id: WindowId, resetsAt: number): number {
   if (id !== "month") return FIXED_LENGTH_MS[id];
   const start = new Date(resetsAt);
-  start.setMonth(start.getMonth() - 1);
+  start.setUTCMonth(start.getUTCMonth() - 1);
   return resetsAt - start.getTime();
 }
 
