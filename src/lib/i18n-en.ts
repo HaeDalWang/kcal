@@ -225,8 +225,10 @@ export const en: Messages = {
     modelEstimate: "Estimated usage allocated by hourly input token share",
     date: (day) => dateText.format(day),
     weekday: (day) => weekday.format(day),
-    amount: (value, isCredits) => (isCredits ? `${value} credits` : `${value}%`),
-    unit: (isCredits) => (isCredits ? "credits" : "% of weekly limit"),
+    amount: (value, unit) =>
+      ({ percent: `${value}%`, credits: `${value} credits`, requests: `${value} requests` })[unit],
+    unit: (unit) =>
+      ({ percent: "% of weekly limit", credits: "credits", requests: "requests (steps)" })[unit],
     goal: (goal) => ` / daily share ${goal}`,
     goalLabel: (goal) => `Daily share ${goal}`,
     today: "Today",
@@ -782,9 +784,19 @@ export const en: Messages = {
   settings: {
     trayIcon: "Menu bar icon",
     trayIconOptions: { bars: "Bars", percent: "Remaining %", icon: "Icon only" },
+    configDirs: {
+      title: "Agent folders",
+      claude: "Claude Code (CLAUDE_CONFIG_DIR)",
+      codex: "Codex (CODEX_HOME)",
+      hint: "Apps opened from Finder don't get your terminal's environment variables. If you moved these folders, enter them here. Empty means the environment variable, then the default location.",
+    },
     trayIconHint: "Shows the agent with the least left.",
     autostart: "Start at login",
     autostartPathHint: "Path saved; moving the app breaks autostart.",
+    statusCommand: "Status command for agents",
+    statusCommandHint:
+      "When on, agents can read the current limits from a shell with the command below. The values are saved to a file each time the limits are checked.",
+    statusCommandCopy: "Copy command",
     title: "Settings",
     agents: "Agents to show",
     minOne: "Keep at least one on.",
@@ -832,6 +844,7 @@ export const en: Messages = {
       keychainTimeoutSecs: { label: "Keychain", hint: "macOS only" },
       kiroTimeoutSecs: { label: "kiro-cli" },
       antigravityTimeoutSecs: { label: "agy" },
+      antigravityDbTimeoutSecs: { label: "Antigravity history read" },
       claudeHandoffTimeoutSecs: {
         label: "Asking Claude",
         hint: "stops after this; files unchanged",
@@ -889,6 +902,10 @@ export const en: Messages = {
       checkAlertMin: { label: "Cards needed for a check alert" },
       dailyGoalPercent: { label: "Daily share (Claude/Codex)", hint: "of the weekly limit" },
       kiroDailyCredits: { label: "Kiro daily share", hint: "0 = monthly limit ÷ days in month" },
+      antigravityDailyRequests: {
+        label: "Antigravity daily share",
+        hint: "Requests (steps) per day. The ring fills at this count",
+      },
       marathonRequests: { label: "Long session", hint: "requests" },
       largeContextTokens: { label: "Large context", hint: "input per request" },
       "advanced.goodR2": {

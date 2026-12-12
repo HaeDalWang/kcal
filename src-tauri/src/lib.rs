@@ -11,6 +11,7 @@ mod metrics;
 mod rate;
 mod sessions;
 mod settings;
+pub mod status_cmd;
 mod tray;
 mod tuning;
 mod updater;
@@ -95,7 +96,10 @@ pub fn run() {
             autostart::get_autostart_path_warning,
             settings::get_settings,
             settings::set_settings,
+            settings::set_config_dirs,
             settings::set_ui_language,
+            status_cmd::set_status_command,
+            status_cmd::get_status_command_line,
             updater::get_update_status,
             updater::check_update,
             updater::install_update,

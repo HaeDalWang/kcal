@@ -222,8 +222,10 @@ export const ko = {
     modelEstimate: "시간대별 입력 토큰 비중으로 나눈 추정 몫",
     date: (day: Date) => `${day.getMonth() + 1}월 ${day.getDate()}일 (${WEEKDAY[day.getDay()]})`,
     weekday: (day: Date) => WEEKDAY[day.getDay()],
-    amount: (value: string, isCredits: boolean) => `${value}${isCredits ? " 크레딧" : "%"}`,
-    unit: (isCredits: boolean): string => (isCredits ? "크레딧" : "% (주간 한도)"),
+    amount: (value: string, unit: "percent" | "credits" | "requests") =>
+      `${value}${{ percent: "%", credits: " 크레딧", requests: "번" }[unit]}`,
+    unit: (unit: "percent" | "credits" | "requests"): string =>
+      ({ percent: "% (주간 한도)", credits: "크레딧", requests: "요청(단계)" })[unit],
     goal: (goal: string) => ` / 하루 몫 ${goal}`,
     goalLabel: (goal: string) => `하루 몫 ${goal}`,
     today: "오늘",
@@ -780,9 +782,19 @@ export const ko = {
   settings: {
     trayIcon: "메뉴바 아이콘",
     trayIconOptions: { bars: "막대", percent: "남은 % 숫자", icon: "아이콘만" },
+    configDirs: {
+      title: "에이전트 폴더",
+      claude: "Claude Code (CLAUDE_CONFIG_DIR)",
+      codex: "Codex (CODEX_HOME)",
+      hint: "Finder로 연 앱은 터미널의 환경 변수를 못 받아요. 기본 위치가 아니면 여기에 폴더를 적어 주세요. 비우면 환경 변수, 없으면 기본 위치를 씁니다.",
+    },
     trayIconHint: "숫자는 가장 적게 남은 에이전트 하나를 보입니다.",
     autostart: "로그인 시 시작",
     autostartPathHint: "경로가 저장돼요. 옮기면 자동 시작이 끊겨요.",
+    statusCommand: "에이전트용 조회 명령",
+    statusCommandHint:
+      "켜면 에이전트가 셸에서 아래 명령으로 지금 한도를 읽어요. 한도를 새로 조회할 때마다 값을 파일에 남깁니다.",
+    statusCommandCopy: "명령 복사",
     title: "설정",
     agents: "표시할 에이전트",
     minOne: "최소 1개는 켜 두세요.",
@@ -827,6 +839,7 @@ export const ko = {
       keychainTimeoutSecs: { label: "키체인", hint: "macOS에서만 써요" },
       kiroTimeoutSecs: { label: "kiro-cli" },
       antigravityTimeoutSecs: { label: "agy" },
+      antigravityDbTimeoutSecs: { label: "Antigravity 기록 읽기" },
       claudeHandoffTimeoutSecs: {
         label: "Claude에게 맡기기",
         hint: "넘으면 멈추고 파일은 그대로예요",
@@ -881,6 +894,10 @@ export const ko = {
       checkAlertMin: { label: "점검 알림을 띄울 카드 수" },
       dailyGoalPercent: { label: "하루 몫(Claude·Codex)", hint: "주간 한도 기준" },
       kiroDailyCredits: { label: "Kiro 하루 몫", hint: "0 = 월 한도 ÷ 그 달 일수" },
+      antigravityDailyRequests: {
+        label: "Antigravity 하루 몫",
+        hint: "하루 요청 수(단계 수). 링이 이만큼에서 가득 차요",
+      },
       marathonRequests: { label: "긴 세션", hint: "요청 수" },
       largeContextTokens: { label: "큰 컨텍스트", hint: "요청당 입력" },
       "advanced.goodR2": { label: "숫자 표시 R²", hint: "범위 표시 R² 이상" },

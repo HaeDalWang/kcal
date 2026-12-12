@@ -282,6 +282,7 @@ const TUNING = {
   keychainTimeoutSecs: "required",
   kiroTimeoutSecs: "required",
   antigravityTimeoutSecs: "required",
+  antigravityDbTimeoutSecs: "required",
   codexSessionsToSearch: "required",
   kiroSessionsToSearch: "required",
   shapeSessionsToSearch: "required",
@@ -299,6 +300,7 @@ const TUNING = {
   largeContextTokens: "required",
   dailyGoalPercent: "required",
   kiroDailyCredits: "required",
+  antigravityDailyRequests: "required",
   compareDays: "required",
   checkModelDays: "required",
   checkAlertMin: "required",
@@ -339,6 +341,9 @@ const SETTINGS = {
   reason: "required",
   language: "required",
   resolvedLanguage: "required",
+  claudeConfigDir: "required",
+  codexHome: "required",
+  statusCommand: "required",
 } satisfies Fields<Settings>;
 const TRAY_ICON = { bars: true, percent: true, icon: true } satisfies Values<TrayIcon>;
 const UPDATE_MODE = { auto: true, manual: true } satisfies Values<UpdateMode>;

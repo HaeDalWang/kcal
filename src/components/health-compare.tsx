@@ -314,8 +314,8 @@ export const HEALTH_TITLE_ID = "health-title";
 export function HealthCompare({ refreshKey, only }: { refreshKey: string; only?: Agent | null }) {
   const { value: report, error } = useSnapshot(healthStore, refreshKey);
   const prescriptions = report?.prescriptions.filter((e) => !only || e.agent === only) ?? [];
-  // 사용 기록이 없는 에이전트(Antigravity)를 골랐으면 비교할 것이 없다.
-  if (only && !hasFeature(only, "records")) return null;
+  // 점검(처방)이 없는 에이전트(Antigravity)를 골랐으면 비교할 것이 없다.
+  if (only && !hasFeature(only, "checks")) return null;
   return (
     <section aria-labelledby={HEALTH_TITLE_ID} className={`${CARD} flex flex-col gap-4 p-5`}>
       <header className="flex flex-col gap-0.5">

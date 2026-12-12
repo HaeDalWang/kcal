@@ -8,6 +8,7 @@
 //! 마지막 결과를 `cache::Cache`에 두고 즉시 돌려주며, 오래되면 뒤에서 다시 계산해 `metrics-updated` event로 보낸다.
 //! TS 쪽 짝은 `src/lib/ipc.ts`의 같은 이름 타입.
 
+mod antigravity;
 pub(crate) mod claude;
 mod codex;
 mod kiro;
@@ -296,8 +297,8 @@ fn compute(home: &Path, history_file: &Path, tuning: &Tuning) -> MetricsSnapshot
                 Agent::Claude => Some(claude::metrics(home, history_file, secs, tuning)),
                 Agent::Codex => Some(codex::metrics(home, secs, tuning)),
                 Agent::Kiro => Some(kiro::metrics(home, secs, tuning)),
-                // 한도만 보여 준다(결정 0033). 요청 수·막대는 2차.
-                Agent::Antigravity => None,
+                // 기록 파일이 없으면 None(결정 0034): 화면이 기록 카드를 그리지 않는다.
+                Agent::Antigravity => antigravity::metrics(home, secs, tuning),
             })
             .collect(),
     }

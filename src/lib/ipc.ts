@@ -500,6 +500,7 @@ export type Tuning = {
   keychainTimeoutSecs: number;
   kiroTimeoutSecs: number;
   antigravityTimeoutSecs: number;
+  antigravityDbTimeoutSecs: number;
   codexSessionsToSearch: number;
   kiroSessionsToSearch: number;
   shapeSessionsToSearch: number;
@@ -528,6 +529,8 @@ export type Tuning = {
   dailyGoalPercent: number;
   /** 대시보드 Kiro 하루 몫(크레딧). 0이면 월 한도 ÷ 그 달 일수. */
   kiroDailyCredits: number;
+  /** 대시보드 Antigravity 하루 몫(요청 수). */
+  antigravityDailyRequests: number;
   /** 처방 효과: 기준 시각 앞뒤로 비교하는 기간(일). 주간 요약도 이 기간. */
   compareDays: number;
   /** 최적화 점검이 효과 없는 설정을 판정할 때 보는 최근 Claude 기록 기간(일). */
@@ -594,6 +597,12 @@ export type Settings = {
   language: LanguageChoice;
   /** 마지막으로 `setUiLanguage`로 알린 화면 언어. 자동일 때 Rust 문구(트레이·오류·항목 이름)가 쓴다. */
   resolvedLanguage: Lang;
+  /** Claude Code 설정 폴더 재지정(0035). 빈 문자열이면 `CLAUDE_CONFIG_DIR`, 없으면 `~/.claude`. */
+  claudeConfigDir: string;
+  /** Codex 폴더 재지정(0035). 빈 문자열이면 `CODEX_HOME`, 없으면 `~/.codex`. */
+  codexHome: string;
+  /** `kcal status` 명령용 스냅샷 파일을 쓰는지(0036). 기본 꺼짐. */
+  statusCommand: boolean;
 };
 
 /** Rust `settings::SETTINGS_UPDATED_EVENT`. */
@@ -611,6 +620,16 @@ export function getAutostart(): Promise<boolean> {
 /** 등록/해제 후 OS에서 다시 읽은 상태를 반환한다. */
 export function setAutostart(enabled: boolean): Promise<boolean> {
   return invoke<boolean>("set_autostart", { enabled });
+}
+
+/** `kcal status` 켬/끔을 저장한다. 켜면 지금 값으로 스냅샷 파일을 만들고, 끄면 지운다(0036). */
+export function setStatusCommand(enabled: boolean): Promise<Settings> {
+  return invoke<Settings>("set_status_command", { enabled });
+}
+
+/** 이 앱의 실행 파일 전체 경로 + ` status`. 복사해 셸에서 그대로 쓴다. */
+export function getStatusCommandLine(): Promise<string> {
+  return invoke<string>("get_status_command_line");
 }
 
 /** macOS에서 현재 실행 경로가 /Applications 밖이면 이동 주의 문구를 보인다. */
@@ -636,6 +655,11 @@ export function setSettings(
     ...(trayIcon && { trayIcon }),
     ...(updateMode && { updateMode }),
   });
+}
+
+/** Claude·Codex 폴더 재지정을 저장한다(빈 문자열 = 해제). 없는 폴더·상대 경로·`..`는 `invalid_input`. */
+export function setConfigDirs(claude: string, codex: string): Promise<Settings> {
+  return invoke<Settings>("set_config_dirs", { claude, codex });
 }
 
 /** 프론트엔드가 정한 화면 언어를 Rust에 알린다(0021). Rust는 남겨 두고, 바뀌었으면 자기 문구를 다시 만든다. */

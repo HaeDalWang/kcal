@@ -25,7 +25,7 @@ const KIRO: AgentUsage = {
   reasonKind: null,
   checkedAt: null,
 };
-const TUNING = { dailyGoalPercent: 14, kiroDailyCredits: 0 };
+const TUNING = { dailyGoalPercent: 14, kiroDailyCredits: 0, antigravityDailyRequests: 100 };
 
 describe("daily activity", () => {
   it("groups hour buckets by local date and local hour", () => {
@@ -64,6 +64,10 @@ describe("daily activity", () => {
     expect(dailyGoal("kiro", TUNING, KIRO, new Date(2026, 11, 1))).toBeCloseTo(3000 / 31);
     expect(dailyGoal("kiro", { ...TUNING, kiroDailyCredits: 250 }, KIRO, november)).toBe(250);
     expect(dailyGoal("kiro", TUNING, undefined, november)).toBeNull();
+  });
+
+  it("uses the daily request count as the Antigravity goal", () => {
+    expect(dailyGoal("antigravity", TUNING, undefined, new Date(2026, 11, 12))).toBe(100);
   });
 
   it("fills the ring up to one turn and leaves it empty without a goal", () => {

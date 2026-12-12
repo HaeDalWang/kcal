@@ -17,6 +17,9 @@ function settingsWith(tuning: Tuning = DEFAULT_TUNING, enabledAgents: Agent[] = 
     reason: null,
     language: "auto",
     resolvedLanguage: "ko",
+    claudeConfigDir: "",
+    codexHome: "",
+    statusCommand: false,
   } satisfies Settings;
 }
 
@@ -337,5 +340,32 @@ describe("SettingsView", () => {
 
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0].tuning).toEqual(DEFAULT_TUNING);
+  });
+});
+
+describe("ConfigDirsSection", () => {
+  it("saves the folder on blur and shows the Rust rejection without saving", async () => {
+    const calls: { claude: string; codex: string }[] = [];
+    mockIPC((cmd, args) => {
+      if (cmd !== "set_config_dirs") return undefined;
+      const typed = args as { claude: string; codex: string };
+      calls.push(typed);
+      if (typed.claude === "/nope") throw "CLAUDE_CONFIG_DIR: that folder doesn't exist";
+      return { ...settingsWith(), claudeConfigDir: typed.claude, codexHome: typed.codex };
+    });
+    const onSaved = vi.fn();
+    render(<SettingsView settings={settingsWith()} onSaved={onSaved} onBack={() => {}} />);
+    const claude = input(/CLAUDE_CONFIG_DIR/);
+    fireEvent.change(claude, { target: { value: "/nope" } });
+    fireEvent.blur(claude);
+    await screen.findByRole("alert");
+    expect(onSaved).not.toHaveBeenCalled();
+    fireEvent.change(claude, { target: { value: "/ok" } });
+    fireEvent.blur(claude);
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+    expect(calls).toEqual([
+      { claude: "/nope", codex: "" },
+      { claude: "/ok", codex: "" },
+    ]);
   });
 });

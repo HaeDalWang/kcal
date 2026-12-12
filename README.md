@@ -13,7 +13,7 @@
 
 **In the author's setup, Claude Code loaded 20.6K tokens before the first message: 5% of Opus 5.5's 400K-token context window. About 79% of that (16.2K) came from what the author added: 45 skills (8.8K), 6 memory files (4.5K), MCP server instructions and tools (2.3K), 4 custom agents (0.6K). Claude Code's own system prompt and tools were 4.4K.** kcal shows the same split for your setup and points at what you could switch off. <sub>Measured with `/context` in Claude Code 2.1.332 on 2026-11-25. Your numbers will differ.</sub>
 
-[CodexBar](https://github.com/steipete/CodexBar) shows usage limits for many AI coding providers, [ccusage](https://github.com/ccusage/ccusage) reads token usage from local logs, and Claude Code's `/context` shows how the context window is used in the current session. kcal puts the limit left and the startup context for Claude Code, Codex and Kiro in one menu bar popover, and suggests what to switch off. Antigravity shows the limit left only (via your `agy` CLI). Not affiliated with Anthropic, OpenAI, AWS or Google.
+[CodexBar](https://github.com/steipete/CodexBar) shows usage limits for many AI coding providers, [ccusage](https://github.com/ccusage/ccusage) reads token usage from local logs, and Claude Code's `/context` shows how the context window is used in the current session. kcal puts the limit left and the startup context for Claude Code, Codex and Kiro in one menu bar popover, and suggests what to switch off. Antigravity shows the limit left (via your `agy` CLI), daily request counts and the hourly chart from its local conversation list, and its startup rules, skills and MCP servers; no token counts or checks yet. Not affiliated with Anthropic, OpenAI, AWS or Google.
 
 ## Install
 
@@ -55,6 +55,10 @@ Download [kcal-windows-x64-setup.exe](https://github.com/HaeDalWang/kcal/release
 
 A development build ran on one Windows 11 PC (tray, tooltip, popover). The released NSIS install/uninstall flow, light mode and positioning across monitors with different scaling have **not been tested**.
 
+### Linux (experimental)
+
+Build from source (`pnpm tauri:build`; needs the [Tauri Linux libraries](https://v2.tauri.app/start/prerequisites/#linux)). Linux has no tray click events, so there is no popover: use the tray menu's **Open dashboard**. GNOME needs an AppIndicator extension to show the tray icon. No installer or auto-update yet, and I have not run it on a real Linux desktop (CI only compiles and tests it).
+
 ## What it measures
 
 Click the menu bar icon and you see, per agent: how much of your 5-hour and weekly limit is left and when it resets, how many tokens the agent loads at startup (system prompt, tools, MCP servers, memory files, skills), and which of those you could turn off to get limit back. kcal runs locally and has no kcal account. In short:
@@ -80,6 +84,14 @@ The Claude tab can stop old idle sessions after confirmation (macOS); unsent inp
 
 Diagnose suggests turning something off only when your last 30 days of Claude Code history, at least 10 sessions, show it was never used. With less history it says it can't tell and suggests nothing. kcal can't see how often you use a Codex or Kiro plugin or MCP server, so it never suggests turning those off; you can still turn them off yourself. Plugins used in 1–3 projects get a "Turn on only where used" option, but only after at least 3 uses in those 30 days (and the 10 sessions). Each row shows the count, the sessions it was counted from, and when and where it was last used, all counted by kcal from your Claude session logs. The 30 days, 10 sessions and 3 uses are settings.
 
+## For agents
+
+Turn on **Status command for agents** in Settings, then an agent can read the limits kcal last computed from a shell (no GUI starts):
+
+- macOS: `/Applications/kcal.app/Contents/MacOS/kcal status` (JSON) or `... status --line` (one line). Windows: `"%LOCALAPPDATA%\kcal\kcal.exe" status` for the default per-user install (Settings shows your exact path; if it contains a space, Settings adds PowerShell's `& ` in front, drop it in cmd or Git Bash).
+- If it is off the command prints one line and exits 2; `measuredAt` in the output shows how old a value is.
+- Claude Code statusLine: `{"statusLine": {"type": "command", "command": "/Applications/kcal.app/Contents/MacOS/kcal status --line"}}` in `~/.claude/settings.json`.
+
 ## Privacy and what it reads
 
 There is no telemetry, no analytics, and no kcal server. In short:
@@ -98,7 +110,7 @@ The full table of what kcal reads, sends and writes, with the source file and fu
 - macOS. Built as a universal binary (arm64 and x86_64). The app's declared minimum is macOS 10.13 (Tauri's default).
 - [Claude Code](https://code.claude.com) signed in with a Claude Pro or Max account (limits exist only for subscription plans). With an API key, Bedrock or Vertex you still get startup context, but no limit.
 - Codex CLI, Kiro CLI and Antigravity CLI (`agy`, signed in) are optional. kcal shows only the agents you enable in Settings, and enables the ones it finds on first run.
-- A custom `CLAUDE_CONFIG_DIR` or `CODEX_HOME` is not read yet: kcal reads the default folders (`~/.claude`, `~/.codex`).
+- A custom `CLAUDE_CONFIG_DIR` or `CODEX_HOME` is read from the environment or from Settings > Agent folders. On macOS, set it in Settings: an app opened from Finder does not receive your shell variables.
 - Windows x64: unsigned NSIS installer; see [Windows](#windows-x64) for installation and limitations.
 
 ### Not yet tested
@@ -132,7 +144,7 @@ Open **Settings → Start at login** and turn it on. It is OFF by default; the s
 Fallback: on macOS use **System Settings → General → Login Items → Open at Login → +** and pick kcal.app; on Windows use [the Startup folder](#windows-x64). Remove manual entries separately to avoid duplicate starts.
 
 **What about Windows and Linux?**
-Windows x64: see [installation and limitations](#windows-x64). Linux: not supported.
+Windows x64: see [installation and limitations](#windows-x64). Linux: experimental, see [Linux](#linux-experimental).
 
 **How do I uninstall?**
 

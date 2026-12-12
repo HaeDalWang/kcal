@@ -77,6 +77,12 @@ pub struct Settings {
     pub language: Language,
     /// 프론트엔드가 마지막으로 알려 준 화면 언어(`set_ui_language`). 자동일 때 Rust 문구가 이 언어를 쓴다.
     pub resolved_language: Lang,
+    /// Claude Code 설정 폴더 재지정(0035). 빈 문자열이면 `CLAUDE_CONFIG_DIR`, 그것도 없으면 `~/.claude`.
+    pub claude_config_dir: String,
+    /// Codex 폴더 재지정(0035). 빈 문자열이면 `CODEX_HOME`, 그것도 없으면 `~/.codex`.
+    pub codex_home: String,
+    /// `kcal status` 명령용 스냅샷 파일을 쓸지(0036). 기본 꺼짐.
+    pub status_command: bool,
     /// 이미 본 에이전트. 여기 없는 에이전트가 새로 설치되면 다음 시작에 저절로 켠다. 화면에는 안 보낸다.
     #[serde(skip)]
     pub seen_agents: Vec<Agent>,
@@ -93,6 +99,9 @@ impl Default for Settings {
             reason: None,
             language: Language::Auto,
             resolved_language: Lang::default(),
+            claude_config_dir: String::new(),
+            codex_home: String::new(),
+            status_command: false,
             seen_agents: Agent::ALL.to_vec(),
         }
     }
@@ -156,7 +165,7 @@ pub fn validate_agents(ids: &[String]) -> Result<Vec<Agent>, String> {
 
 /// 파일이 없으면 기본값, 깨졌으면 기본값 + reason. `tuning`은 JSON이 읽히면 에이전트 목록이
 /// 틀려도 필드 단위로 살린다.
-fn load(path: &Path) -> Settings {
+pub(crate) fn load(path: &Path) -> Settings {
     let text = match std::fs::read_to_string(path) {
         Ok(text) => text,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Settings::default(),
@@ -212,6 +221,19 @@ fn load(path: &Path) -> Settings {
                     UpdateMode::default()
                 })
             });
+    let text_of = |key: &str| {
+        file.as_ref()
+            .and_then(|f| f.get(key))
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned()
+    };
+    let (claude_config_dir, codex_home) = (text_of("claudeConfigDir"), text_of("codexHome"));
+    let status_command = file
+        .as_ref()
+        .and_then(|f| f.get("statusCommand"))
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
     let base = match parsed {
         Ok((enabled_agents, seen_agents)) => Settings {
             enabled_agents,
@@ -226,6 +248,9 @@ fn load(path: &Path) -> Settings {
         tuning,
         language,
         resolved_language,
+        claude_config_dir,
+        codex_home,
+        status_command,
         ..base
     }
 }
@@ -309,6 +334,9 @@ fn save(path: &Path, settings: &Settings) -> std::io::Result<()> {
         "tuning": settings.tuning,
         "language": settings.language,
         "resolvedLanguage": settings.resolved_language,
+        "claudeConfigDir": settings.claude_config_dir,
+        "codexHome": settings.codex_home,
+        "statusCommand": settings.status_command,
     }))?;
     let tmp = path.with_extension("json.tmp");
     std::fs::write(&tmp, json)?;
@@ -344,6 +372,8 @@ impl SettingsState {
         let path = app.path().app_config_dir()?.join(FILE_NAME);
         let home = std::env::home_dir();
         let path_env = std::env::var_os("PATH");
+        // 설치 감지(`is_installed`)도 재지정된 폴더를 보도록 먼저 맞춘다.
+        apply_config_dirs(&load(&path));
         let state = Self::with(
             path.clone(),
             load_first_run(&path, home.as_deref(), path_env.as_deref()),
@@ -414,10 +444,35 @@ impl SettingsState {
             tray_icon: tray_icon.unwrap_or(now.tray_icon),
             update_mode: update_mode.unwrap_or(now.update_mode),
             resolved_language: now.resolved_language,
+            status_command: now.status_command,
             seen_agents: now.seen_agents,
+            claude_config_dir: now.claude_config_dir,
+            codex_home: now.codex_home,
             ..Settings::default()
         };
         self.store(next, true)
+    }
+
+    /// 폴더 재지정 두 칸(빈 문자열 = 해제)을 검증해 저장한다. 폴더가 없거나 상대 경로·`..`면 `invalid_input`.
+    fn set_config_dirs(&self, claude: &str, codex: &str) -> Result<Settings, AppError> {
+        let home = std::env::home_dir();
+        for (raw, label) in [(claude, "CLAUDE_CONFIG_DIR"), (codex, "CODEX_HOME")] {
+            if raw.trim().is_empty() {
+                continue;
+            }
+            if let Err(why) = crate::context::paths::normalize_dir(raw, home.as_deref()) {
+                return Err(AppError::InvalidInput(dir_error(label, why)));
+            }
+        }
+        let now = self.get()?;
+        let next = Settings {
+            claude_config_dir: claude.trim().to_owned(),
+            codex_home: codex.trim().to_owned(),
+            reason: None,
+            ..now
+        };
+        // 타이머는 깨우지 않는다: command가 전역 폴더를 적용한 뒤 깨운다(먼저 깨우면 옛 폴더를 읽는다).
+        self.store(next, false)
     }
 
     /// 프론트엔드가 정한 화면 언어를 남긴다. 같으면 파일을 쓰지 않는다. 설정 변경 알림(타이머 깨우기)은 하지 않는다.
@@ -434,6 +489,17 @@ impl SettingsState {
         self.store(next, false).map(|_| ())
     }
 
+    /// `kcal status` 스냅샷 쓰기를 켜고 끈다(0036). 조회 타이머는 깨우지 않는다.
+    pub(crate) fn set_status_command(&self, enabled: bool) -> Result<Settings, AppError> {
+        let now = self.get()?;
+        let next = Settings {
+            status_command: enabled,
+            reason: None,
+            ..now
+        };
+        self.store(next, false)
+    }
+
     fn store(&self, next: Settings, is_change: bool) -> Result<Settings, AppError> {
         save(&self.path, &next).map_err(|error| {
             eprintln!("kcal: 설정 저장 실패: {}", error.kind());
@@ -445,6 +511,38 @@ impl SettingsState {
         }
         Ok(next)
     }
+}
+
+fn dir_error(label: &str, why: crate::context::paths::DirError) -> String {
+    use crate::context::paths::DirError::*;
+    match why {
+        NotAbsolute => tr!(
+            "{label}: 절대 경로(또는 ~/로 시작)를 넣어 주세요",
+            "{label}: enter an absolute path (or start with ~/)"
+        ),
+        ParentDir => tr!(
+            "{label}: 경로에 ..을 쓸 수 없어요",
+            "{label}: `..` is not allowed in the path"
+        ),
+        NotFound => tr!(
+            "{label}: 그런 폴더가 없어요",
+            "{label}: that folder doesn't exist"
+        ),
+        NotFolder => tr!(
+            "{label}: 폴더가 아니에요",
+            "{label}: that path is not a folder"
+        ),
+    }
+}
+
+/// 설정 칸과 env(`CLAUDE_CONFIG_DIR`·`CODEX_HOME`)를 합쳐 경로 해석 전역을 맞춘다(0035). 앱 시작과 저장 때 부른다.
+pub fn apply_config_dirs(settings: &Settings) {
+    crate::context::paths::apply(crate::context::paths::Overrides::resolve(
+        Some(&settings.claude_config_dir),
+        Some(&settings.codex_home),
+        |key| std::env::var_os(key),
+        std::env::home_dir().as_deref(),
+    ));
 }
 
 #[tauri::command]
@@ -468,6 +566,26 @@ pub fn set_settings<R: Runtime>(
     let next = state.set(&enabled_agents, tuning, language, tray_icon, update_mode)?;
     crate::tray::refresh(&app);
     crate::updater::settings_changed(&app);
+    if app.emit(SETTINGS_UPDATED_EVENT, &next).is_err() {
+        eprintln!("kcal: {SETTINGS_UPDATED_EVENT} event 전송 실패");
+    }
+    Ok(next)
+}
+
+/// Claude·Codex 폴더 재지정(0035)을 저장하고 바로 적용한다. 빈 문자열은 해제(env, 없으면 기본 위치).
+/// 바뀐 폴더로 한도·시작 컨텍스트·점검을 다시 읽게 조회 타이머를 깨우고 컨텍스트를 다시 잰다.
+#[tauri::command]
+pub fn set_config_dirs(
+    app: AppHandle,
+    state: tauri::State<'_, SettingsState>,
+    claude: String,
+    codex: String,
+) -> Result<Settings, AppError> {
+    let next = state.set_config_dirs(&claude, &codex)?;
+    apply_config_dirs(&next);
+    state.changed.notify_one();
+    crate::context::prewarm(app.clone(), true);
+    crate::tray::refresh(&app);
     if app.emit(SETTINGS_UPDATED_EVENT, &next).is_err() {
         eprintln!("kcal: {SETTINGS_UPDATED_EVENT} event 전송 실패");
     }
@@ -556,6 +674,29 @@ mod tests {
         }
         std::fs::write(&path, r#"{"enabledAgents":["claude"]}"#).unwrap();
         assert_eq!(load(&path).tray_icon, TrayIcon::Bars);
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn status_command_defaults_off_round_trips_and_survives_other_saves() {
+        assert!(!Settings::default().status_command);
+        let path = temp_file("status-command");
+        let state = SettingsState::load(path.clone());
+        let saved = state.set_status_command(true).unwrap();
+        assert!(saved.status_command);
+        assert!(load(&path).status_command);
+        let other = state
+            .set(&ids(&["claude"]), None, None, None, None)
+            .unwrap();
+        assert!(other.status_command && load(&path).status_command);
+        assert!(!state.set_status_command(false).unwrap().status_command);
+        assert!(!load(&path).status_command);
+        std::fs::write(
+            &path,
+            r#"{"enabledAgents":["claude"],"statusCommand":"yes"}"#,
+        )
+        .unwrap();
+        assert!(!load(&path).status_command);
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
     }
 
@@ -863,6 +1004,29 @@ mod tests {
             assert_eq!(loaded.tuning.update_check_hours, 6);
             assert_eq!(loaded.language, Language::En);
         }
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn config_dirs_validate_save_and_survive_other_saves() {
+        let path = temp_file("config-dirs");
+        let state = SettingsState::load(path.clone());
+        let target = path.parent().unwrap().join("claude-alt");
+        std::fs::create_dir_all(&target).unwrap();
+        let target = target.to_str().unwrap();
+        for bad in ["relative", "/nonexistent-kcal-dir"] {
+            assert!(matches!(
+                state.set_config_dirs(bad, ""),
+                Err(AppError::InvalidInput(_))
+            ));
+        }
+        let saved = state.set_config_dirs(target, "").unwrap();
+        assert_eq!(saved.claude_config_dir, target);
+        assert_eq!(load(&path).claude_config_dir, target);
+        // 다른 설정을 저장해도 칸이 지워지지 않는다.
+        state.set(&ids(&["codex"]), None, None, None, None).unwrap();
+        assert_eq!(load(&path).claude_config_dir, target);
+        assert_eq!(state.set_config_dirs("", "").unwrap().claude_config_dir, "");
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
     }
 }
