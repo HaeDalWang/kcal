@@ -594,6 +594,8 @@ export type Settings = {
   language: LanguageChoice;
   /** 마지막으로 `setUiLanguage`로 알린 화면 언어. 자동일 때 Rust 문구(트레이·오류·항목 이름)가 쓴다. */
   resolvedLanguage: Lang;
+  /** `kcal status` 명령용 스냅샷 파일을 쓰는지(0036). 기본 꺼짐. */
+  statusCommand: boolean;
 };
 
 /** Rust `settings::SETTINGS_UPDATED_EVENT`. */
@@ -611,6 +613,16 @@ export function getAutostart(): Promise<boolean> {
 /** 등록/해제 후 OS에서 다시 읽은 상태를 반환한다. */
 export function setAutostart(enabled: boolean): Promise<boolean> {
   return invoke<boolean>("set_autostart", { enabled });
+}
+
+/** `kcal status` 켬/끔을 저장한다. 켜면 지금 값으로 스냅샷 파일을 만들고, 끄면 지운다(0036). */
+export function setStatusCommand(enabled: boolean): Promise<Settings> {
+  return invoke<Settings>("set_status_command", { enabled });
+}
+
+/** 이 앱의 실행 파일 전체 경로 + ` status`. 복사해 셸에서 그대로 쓴다. */
+export function getStatusCommandLine(): Promise<string> {
+  return invoke<string>("get_status_command_line");
 }
 
 /** macOS에서 현재 실행 경로가 /Applications 밖이면 이동 주의 문구를 보인다. */

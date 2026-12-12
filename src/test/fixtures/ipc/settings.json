@@ -3,6 +3,7 @@
   "language": "auto",
   "reason": "synthetic reason",
   "resolvedLanguage": "en",
+  "statusCommand": false,
   "trayIcon": "bars",
   "tuning": {
     "advanced": {

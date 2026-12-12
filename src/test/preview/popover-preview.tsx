@@ -5,6 +5,7 @@
 // `?s=extras`면 모델 전용 한도·추가 사용량·초기화권이 있는 합성 사용량을 그린다(0027 ③).
 // `&agents=claude,codex`(쉼표 목록)면 켠 에이전트를 그것만으로 덮는다(기본 claude·codex·kiro·antigravity).
 // `&update=available|downloading|ready|idle`이면 업데이트 상태를 그것으로 덮는다(기본 새 버전 없음). `&mode=auto`면 자동 모드.
+// `&status=on`이면 설정의 "에이전트용 조회 명령" 스위치를 켠 상태로 그린다.
 // `&lang=en|ko`면 화면 언어를 고른다(기본은 브라우저 언어를 따르는 auto라, ko 브라우저면 한국어로 나온다).
 import { mockIPC } from "@tauri-apps/api/mocks";
 import { StrictMode } from "react";
@@ -91,6 +92,8 @@ mockIPC(
       };
     }
     if (cmd === "stop_idle_claude_sessions") return { stopped: 1, skipped: [] };
+    if (cmd === "get_status_command_line")
+      return "/Applications/kcal.app/Contents/MacOS/kcal status";
     if (cmd === "get_update_status" || cmd === "check_update") return updateStatus;
     if (cmd === "install_update") return { ...updateStatus, phase: "ready" };
     if (isFresh) {

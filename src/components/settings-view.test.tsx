@@ -17,6 +17,7 @@ function settingsWith(tuning: Tuning = DEFAULT_TUNING, enabledAgents: Agent[] = 
     reason: null,
     language: "auto",
     resolvedLanguage: "ko",
+    statusCommand: false,
   } satisfies Settings;
 }
 

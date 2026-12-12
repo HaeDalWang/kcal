@@ -29,6 +29,7 @@ export function previewSettings(query: URLSearchParams): Settings {
     ...(settings as Settings),
     enabledAgents: picked,
     ...(mode === "auto" ? { updateMode: mode } : {}),
+    ...(query.get("status") === "on" ? { statusCommand: true } : {}),
     ...(lang === "en" || lang === "ko" ? { language: lang, resolvedLanguage: lang } : {}),
   };
 }

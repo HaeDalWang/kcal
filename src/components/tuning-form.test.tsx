@@ -22,6 +22,7 @@ describe("TuningForm platform fields", () => {
             reason: null,
             language: "auto",
             resolvedLanguage: "ko",
+            statusCommand: false,
           }}
           isSaving={false}
           onSave={async () => {}}
@@ -51,6 +52,7 @@ it("saves protected folders as an array alongside numeric session tuning", async
         reason: null,
         language: "ko",
         resolvedLanguage: "ko",
+        statusCommand: false,
       }}
       isSaving={false}
       onSave={onSave}

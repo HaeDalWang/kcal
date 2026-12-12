@@ -783,6 +783,10 @@ export const ko = {
     trayIconHint: "숫자는 가장 적게 남은 에이전트 하나를 보입니다.",
     autostart: "로그인 시 시작",
     autostartPathHint: "경로가 저장돼요. 옮기면 자동 시작이 끊겨요.",
+    statusCommand: "에이전트용 조회 명령",
+    statusCommandHint:
+      "켜면 에이전트가 셸에서 아래 명령으로 지금 한도를 읽어요. 한도를 새로 조회할 때마다 값을 파일에 남깁니다.",
+    statusCommandCopy: "명령 복사",
     title: "설정",
     agents: "표시할 에이전트",
     minOne: "최소 1개는 켜 두세요.",

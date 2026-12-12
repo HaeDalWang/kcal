@@ -3,6 +3,7 @@ import { ChevronLeft } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { CAPTION_CLASS, GROUP_CLASS, ROW_CLASS, TuningForm } from "@/components/tuning-form";
+import { StatusCommandSection } from "@/components/status-command-section";
 import { UpdateSection } from "@/components/update-section";
 import { Checkbox } from "@/components/ui/checkbox";
 import { AGENT_LABEL } from "@/lib/agents";
@@ -253,6 +254,7 @@ export function SettingsView({ settings, onSaved, onBack }: SettingsViewProps) {
               </p>
             )}
           </div>
+          <StatusCommandSection isOn={settings.statusCommand} onSaved={onSaved} />
           <UpdateSection
             version={version}
             mode={settings.updateMode}

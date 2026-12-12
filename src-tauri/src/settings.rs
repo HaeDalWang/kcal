@@ -77,6 +77,8 @@ pub struct Settings {
     pub language: Language,
     /// 프론트엔드가 마지막으로 알려 준 화면 언어(`set_ui_language`). 자동일 때 Rust 문구가 이 언어를 쓴다.
     pub resolved_language: Lang,
+    /// `kcal status` 명령용 스냅샷 파일을 쓸지(0036). 기본 꺼짐.
+    pub status_command: bool,
     /// 이미 본 에이전트. 여기 없는 에이전트가 새로 설치되면 다음 시작에 저절로 켠다. 화면에는 안 보낸다.
     #[serde(skip)]
     pub seen_agents: Vec<Agent>,
@@ -93,6 +95,7 @@ impl Default for Settings {
             reason: None,
             language: Language::Auto,
             resolved_language: Lang::default(),
+            status_command: false,
             seen_agents: Agent::ALL.to_vec(),
         }
     }
@@ -156,7 +159,7 @@ pub fn validate_agents(ids: &[String]) -> Result<Vec<Agent>, String> {
 
 /// 파일이 없으면 기본값, 깨졌으면 기본값 + reason. `tuning`은 JSON이 읽히면 에이전트 목록이
 /// 틀려도 필드 단위로 살린다.
-fn load(path: &Path) -> Settings {
+pub(crate) fn load(path: &Path) -> Settings {
     let text = match std::fs::read_to_string(path) {
         Ok(text) => text,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Settings::default(),
@@ -212,6 +215,11 @@ fn load(path: &Path) -> Settings {
                     UpdateMode::default()
                 })
             });
+    let status_command = file
+        .as_ref()
+        .and_then(|f| f.get("statusCommand"))
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
     let base = match parsed {
         Ok((enabled_agents, seen_agents)) => Settings {
             enabled_agents,
@@ -226,6 +234,7 @@ fn load(path: &Path) -> Settings {
         tuning,
         language,
         resolved_language,
+        status_command,
         ..base
     }
 }
@@ -309,6 +318,7 @@ fn save(path: &Path, settings: &Settings) -> std::io::Result<()> {
         "tuning": settings.tuning,
         "language": settings.language,
         "resolvedLanguage": settings.resolved_language,
+        "statusCommand": settings.status_command,
     }))?;
     let tmp = path.with_extension("json.tmp");
     std::fs::write(&tmp, json)?;
@@ -414,6 +424,7 @@ impl SettingsState {
             tray_icon: tray_icon.unwrap_or(now.tray_icon),
             update_mode: update_mode.unwrap_or(now.update_mode),
             resolved_language: now.resolved_language,
+            status_command: now.status_command,
             seen_agents: now.seen_agents,
             ..Settings::default()
         };
@@ -432,6 +443,17 @@ impl SettingsState {
             ..now
         };
         self.store(next, false).map(|_| ())
+    }
+
+    /// `kcal status` 스냅샷 쓰기를 켜고 끈다(0036). 조회 타이머는 깨우지 않는다.
+    pub(crate) fn set_status_command(&self, enabled: bool) -> Result<Settings, AppError> {
+        let now = self.get()?;
+        let next = Settings {
+            status_command: enabled,
+            reason: None,
+            ..now
+        };
+        self.store(next, false)
     }
 
     fn store(&self, next: Settings, is_change: bool) -> Result<Settings, AppError> {
@@ -556,6 +578,29 @@ mod tests {
         }
         std::fs::write(&path, r#"{"enabledAgents":["claude"]}"#).unwrap();
         assert_eq!(load(&path).tray_icon, TrayIcon::Bars);
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn status_command_defaults_off_round_trips_and_survives_other_saves() {
+        assert!(!Settings::default().status_command);
+        let path = temp_file("status-command");
+        let state = SettingsState::load(path.clone());
+        let saved = state.set_status_command(true).unwrap();
+        assert!(saved.status_command);
+        assert!(load(&path).status_command);
+        let other = state
+            .set(&ids(&["claude"]), None, None, None, None)
+            .unwrap();
+        assert!(other.status_command && load(&path).status_command);
+        assert!(!state.set_status_command(false).unwrap().status_command);
+        assert!(!load(&path).status_command);
+        std::fs::write(
+            &path,
+            r#"{"enabledAgents":["claude"],"statusCommand":"yes"}"#,
+        )
+        .unwrap();
+        assert!(!load(&path).status_command);
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
     }
 

@@ -162,6 +162,7 @@ describe("ChecksTab", () => {
       reason: null,
       language: "auto",
       resolvedLanguage: "ko",
+      statusCommand: false,
     };
     const recent = { ...EFFORT_APPLIED, at: ago(1) };
     const old = {
@@ -258,6 +259,7 @@ describe("ChecksTab", () => {
       reason: null,
       language: "auto",
       resolvedLanguage: "ko",
+      statusCommand: false,
     };
     mock({
       get_checks: () => [LONG_CHECK],
