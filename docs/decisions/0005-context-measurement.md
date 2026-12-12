@@ -95,7 +95,7 @@ Codex·Kiro skill 항목은 아래 위치를 센다. 위치 안에서만 찾고(
 
 - 세션 토큰 사용량 telemetry 중 첫 요청 토큰 외의 것(`*SessionTelemetry`의 누적·모델·compaction, `*Runtime`, model catalog), OpenCode 스캔, Kiro Crew 사용량 — intent 범위 밖.
 - `mcp-cost.js`의 서버 실행(`mcp-scan`): 서버를 띄워 `tools/list`를 받는 경로. 0003 "서버 실행은 사용자 동의 후"라 별도 결정이 필요하다. kcal은 설정된 서버 이름과 지연 여부만 읽는다.
-- Kiro 작업 폴더 `.kiro/settings/mcp.json`(ctxmeter도 전역만 본다), `CLAUDE_CONFIG_DIR`·`CODEX_HOME` 재지정 — 3b 또는 요청이 있을 때.
+- Kiro 작업 폴더 `.kiro/settings/mcp.json`(ctxmeter도 전역만 본다), `CLAUDE_CONFIG_DIR`·`CODEX_HOME` 재지정 — [0035](0035-config-dir-override.md)에서 지원.
 - skill 파일 해시(`sha256`)·수정 시각·`declaredName`, 제외된 skill 수(`countExcludedSkills`) — 화면에서 쓰지 않는다.
 
 ## 캐시 (2026-11-04)

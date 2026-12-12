@@ -446,6 +446,8 @@ fn settings_matches_fixture() {
             tray_icon: crate::settings::TrayIcon::Bars,
             update_mode: crate::settings::UpdateMode::Manual,
             reason: Some("synthetic reason".into()),
+            claude_config_dir: "/Users/me/.claude-work".into(),
+            codex_home: String::new(),
             ..Settings::default()
         },
     );

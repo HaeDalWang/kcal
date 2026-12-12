@@ -1,4 +1,6 @@
 {
+  "claudeConfigDir": "/Users/me/.claude-work",
+  "codexHome": "",
   "enabledAgents": ["claude", "kiro"],
   "language": "auto",
   "reason": "synthetic reason",

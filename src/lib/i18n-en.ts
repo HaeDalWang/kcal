@@ -782,6 +782,12 @@ export const en: Messages = {
   settings: {
     trayIcon: "Menu bar icon",
     trayIconOptions: { bars: "Bars", percent: "Remaining %", icon: "Icon only" },
+    configDirs: {
+      title: "Agent folders",
+      claude: "Claude Code (CLAUDE_CONFIG_DIR)",
+      codex: "Codex (CODEX_HOME)",
+      hint: "Apps opened from Finder don't get your terminal's environment variables. If you moved these folders, enter them here. Empty means the environment variable, then the default location.",
+    },
     trayIconHint: "Shows the agent with the least left.",
     autostart: "Start at login",
     autostartPathHint: "Path saved; moving the app breaks autostart.",

@@ -95,6 +95,7 @@ pub fn run() {
             autostart::get_autostart_path_warning,
             settings::get_settings,
             settings::set_settings,
+            settings::set_config_dirs,
             settings::set_ui_language,
             updater::get_update_status,
             updater::check_update,
