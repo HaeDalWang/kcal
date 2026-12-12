@@ -73,11 +73,17 @@ pub fn render(fills: &[Option<f64>], colors: &[[u8; 3]], spec: &Spec) -> (Vec<u8
     let (w, h) = (spec.width, spec.height);
     let mut rgba = vec![0u8; (w * h * 4) as usize];
     let n = fills.len() as u32;
-    let stack = (n * spec.bar_height + n.saturating_sub(1) * spec.gap).min(h);
+    let gaps = n.saturating_sub(1) * spec.gap;
+    // 막대가 많아 높이를 넘으면 두께만 줄여 다 넣는다(간격은 그대로, 최소 1px).
+    let bar_height = spec
+        .bar_height
+        .min(h.saturating_sub(gaps) / n.max(1))
+        .max(1);
+    let stack = (n * bar_height + gaps).min(h);
     let top = (h - stack) / 2;
     let track = track_width(spec);
     for (i, px) in quantize(fills, spec).into_iter().enumerate() {
-        let y0 = top + i as u32 * (spec.bar_height + spec.gap);
+        let y0 = top + i as u32 * (bar_height + spec.gap);
         let (fill, track_px) = if spec.template {
             ([0, 0, 0, 255], [0, 0, 0, TEMPLATE_TRACK_ALPHA])
         } else {
@@ -87,7 +93,7 @@ pub fn render(fills: &[Option<f64>], colors: &[[u8; 3]], spec: &Spec) -> (Vec<u8
                 [TRACK_RGB[0], TRACK_RGB[1], TRACK_RGB[2], 255],
             )
         };
-        for y in y0..(y0 + spec.bar_height).min(h) {
+        for y in y0..(y0 + bar_height).min(h) {
             for x in 0..track {
                 let color = if x < px.unwrap_or(0) { fill } else { track_px };
                 let at = ((y * w + spec.margin_x + x) * 4) as usize;
@@ -236,6 +242,29 @@ mod tests {
         ]
         .join("\n");
         assert_eq!(draw(&[Some(100.0), None, Some(25.0)]), expected);
+    }
+
+    /// 켠 에이전트 4개(Antigravity 포함)도 막대 4개가 같은 두께로 다 보여야 한다(2026-12-12: macOS는 4번째가 0줄이었다).
+    #[test]
+    fn draws_all_four_bars_with_equal_thickness_on_this_platform() {
+        let (rgba, w, h) = render(&[Some(100.0); 4], &[[255, 0, 0]; 4], &SPEC);
+        let mut runs: Vec<u32> = Vec::new();
+        let mut was_filled = false;
+        for y in 0..h {
+            let row = &rgba[(y * w * 4) as usize..((y + 1) * w * 4) as usize];
+            let is_filled = row.chunks(4).any(|p| p[3] == 255);
+            match (is_filled, was_filled) {
+                (true, false) => runs.push(1),
+                (true, true) => *runs.last_mut().unwrap() += 1,
+                _ => {}
+            }
+            was_filled = is_filled;
+        }
+        assert_eq!(runs.len(), 4, "막대 줄 묶음: {runs:?}");
+        assert!(
+            runs.iter().all(|&r| r == runs[0] && r >= 2),
+            "두께: {runs:?}"
+        );
     }
 
     #[test]
