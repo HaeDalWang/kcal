@@ -85,6 +85,11 @@ function EmptyGuide({
     (agent) => snapshot.agents.find((a) => a.agent === agent)?.checkedAt === null,
   );
   const hasRecords = settings.enabledAgents.some((agent) => {
+    // 기록을 읽지 않는 에이전트(Antigravity)는 한도를 읽었으면 보여 줄 값이 있는 것이다.
+    if (!hasFeature(agent, "records")) {
+      const usage = snapshot.agents.find((a) => a.agent === agent);
+      return !!usage && !usage.reason && usage.windows.length > 0;
+    }
     const m = metrics?.agents.find((a) => a.agent === agent);
     return !!m && (m.bars.length > 0 || m.hourly.some((h) => h.requests > 0));
   });

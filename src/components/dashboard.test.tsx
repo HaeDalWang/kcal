@@ -232,6 +232,43 @@ describe("Dashboard", () => {
     await screen.findByText(/한 번 쓰고 새로고침하면/);
   });
 
+  it("does not guide an Antigravity-only setup whose limits were read, but still guides Claude-only", async () => {
+    const only = (agent: "antigravity" | "claude"): Settings => ({
+      ...ALL_AGENTS,
+      enabledAgents: [agent],
+    });
+    const read = {
+      agents: (usage as { agents: { agent: string }[] }).agents
+        .filter((a) => a.agent === "antigravity" || a.agent === "claude")
+        .map((a) => ({
+          ...a,
+          reason: null,
+          reasonKind: null,
+          checkedAt: "2026-11-04T12:00:00Z",
+        })),
+    };
+    const noMetrics = (agent: "antigravity" | "claude") => (cmd: string) =>
+      cmd === "get_metrics"
+        ? null
+        : cmd === "get_settings"
+          ? only(agent)
+          : cmd === "get_usage"
+            ? read
+            : (FIXTURE[cmd] ?? null);
+
+    mockIPC(noMetrics("antigravity"), { shouldMockEvents: true });
+    const first = render(<Dashboard />);
+    await screen.findByRole("tablist");
+    await waitFor(() => expect(metricsStore.getSnapshot().value).not.toBeUndefined());
+    expect(screen.queryByText(/한 번 쓰고 새로고침하면/)).toBeNull();
+    first.unmount();
+    metricsStore.reset();
+
+    mockIPC(noMetrics("claude"), { shouldMockEvents: true });
+    render(<Dashboard />);
+    await screen.findByText(/한 번 쓰고 새로고침하면/);
+  });
+
   it("does not repeat the empty-run guide when every agent already shows what to do", async () => {
     const unreadable = {
       agents: (usage as { agents: object[] }).agents.map((a) => ({

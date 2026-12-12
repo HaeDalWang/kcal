@@ -450,15 +450,20 @@ pub fn antigravity_usage(
             _ => continue,
         };
         let is_model = bucket["id"].as_str().is_some_and(|i| i.starts_with("3p-"));
-        let Some(remaining) = lenient_number(bucket.get("remaining_fraction")) else {
+        // Claude·GPT 줄은 부가 값이다: 모양이 틀린 버킷은 건너뛰고 Gemini 기본 창을 막지 않는다.
+        let window = lenient_number(bucket.get("remaining_fraction"))
+            .ok_or(())
+            .and_then(|r| {
+                let used = (1.0 - r.clamp(0.0, 1.0)) * 100.0;
+                limit_window(id, Some(used), iso_at(bucket.get("reset_time")), now, "agy")
+                    .map_err(|_| ())
+            });
+        let Ok(window) = window else {
+            if is_model {
+                continue;
+            }
             return unexpected();
         };
-        let used = (1.0 - remaining.clamp(0.0, 1.0)) * 100.0;
-        let window =
-            match limit_window(id, Some(used), iso_at(bucket.get("reset_time")), now, "agy") {
-                Ok(w) => w,
-                Err(_) => return unexpected(),
-            };
         if is_model {
             models.push(LimitWindow {
                 group: Some(ANTIGRAVITY_MODEL_GROUP.to_owned()),
@@ -801,6 +806,22 @@ mod tests {
             {"buckets": [{"id": "gemini-5h", "remaining_fraction": 0.9, "reset_time": "soon"}]},
         ]}}});
         assert_eq!(antigravity_usage(&bad_reset.to_string(), NOW), expected);
+    }
+
+    #[test]
+    fn agy_malformed_claude_gpt_bucket_is_skipped_but_gemini_survives() {
+        let body = json!({"status": "SUCCESS", "command": {"data": {"groups": [
+            {"buckets": [
+                {"id": "gemini-5h", "remaining_fraction": 0.9, "reset_time": "2026-12-12T13:07:28Z"},
+                {"id": "gemini-weekly", "remaining_fraction": 0.8, "reset_time": "2026-12-19T08:07:28Z"},
+            ]},
+            {"buckets": [
+                {"id": "3p-5h", "remaining_fraction": 0.9, "reset_time": "soon"},
+                {"id": "3p-weekly", "window": "weekly"},
+            ]},
+        ]}}});
+        let (main, models) = antigravity_usage(&body.to_string(), NOW).unwrap();
+        assert_eq!((main.len(), models.len()), (2, 0));
     }
 
     fn codex_reset(reset_at: Value) -> Result<Vec<LimitWindow>, Fail> {
