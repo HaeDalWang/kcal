@@ -178,7 +178,7 @@ impl Default for AdvancedTuning {
             reset_tol_secs: 600,
             holdout_train: 0.7,
             min_samples_per_var: 3,
-            claude_rate_days: 7,
+            claude_rate_days: 14,
             cache_miss_ratio: 0.5,
         }
     }
