@@ -37,6 +37,7 @@ fn req(ts: f64, input: f64, read: f64, write: f64, output: f64) -> Request {
         cache_read: read,
         cache_write: write,
         output,
+        heavy: false,
     }
 }
 
@@ -157,6 +158,82 @@ fn recovers_a_known_rate_and_excludes_windows_without_logged_requests() {
     );
 }
 
+/// 합성 창 `n`개. 창마다 (비캐시 입력, 캐시 입력, 일반 출력, 무거운 출력)을 `truth`로 %로 바꾼다.
+fn synthetic(n: usize, truth: [f64; 4], heavy_every: usize) -> (Vec<Request>, Vec<LimitWindow>) {
+    let mut seed: u64 = 7;
+    let mut next = || {
+        seed = seed
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        (seed >> 11) as f64 / (1u64 << 53) as f64
+    };
+    let (mut requests, mut wins) = (Vec::new(), Vec::new());
+    for i in 0..n {
+        let start = i as f64 * 5.0 * HOUR;
+        let (write, read, out) = (1e4 + next() * 6e5, next() * 3e7, next() * 2e5);
+        let mut y = truth[0] * write + truth[1] * read + truth[2] * out;
+        requests.push(req(start + HOUR, 100.0, read, write - 100.0, out));
+        if heavy_every > 0 && i % heavy_every == 0 {
+            let heavy = 1e4 + next() * 2e5;
+            requests.push(Request {
+                heavy: true,
+                ..req(start + 2.0 * HOUR, 0.0, 0.0, 0.0, heavy)
+            });
+            y += truth[3] * heavy;
+        }
+        wins.push(window(start, start + 5.0 * HOUR, start + 3.0 * HOUR, y));
+    }
+    (requests, wins)
+}
+
+#[test]
+fn heavy_model_output_gets_its_own_rate() {
+    let truth = [
+        1.0 / 40_000.0,
+        1.0 / 2_000_000.0,
+        1.0 / 50_000.0,
+        1.0 / 10_000.0,
+    ];
+    let (requests, wins) = synthetic(20, truth, 3);
+    let got = rate(&requests, &wins, 100.0 * HOUR, &AdvancedTuning::default());
+    assert_eq!(got.status, RateStatus::Estimated);
+    assert!(got.r2.unwrap() > 0.999);
+    let per = got.per_percent.unwrap();
+    // 공개 환율은 앞 세 열만 담는다. 일반 출력이 무거운 출력에 섞이지 않았다.
+    assert!((per.output.unwrap() / 50_000.0 - 1.0).abs() < 1e-6);
+}
+
+#[test]
+fn without_heavy_requests_the_fit_is_the_three_column_fit() {
+    let truth = [1.0 / 40_000.0, 1.0 / 2_000_000.0, 1.0 / 50_000.0, 0.0];
+    let (requests, wins) = synthetic(9, truth, 0);
+    // 9창 = 3열 × 3: 무거운 열이 비면 기준에도 세지 않으므로 회귀한다.
+    let got = rate(&requests, &wins, 100.0 * HOUR, &AdvancedTuning::default());
+    assert_eq!(got.status, RateStatus::Estimated);
+    assert!((got.per_percent.unwrap().output.unwrap() / 50_000.0 - 1.0).abs() < 1e-6);
+    // 같은 창 수에 무거운 요청이 있으면 4열 × 3 = 12창이 필요하다.
+    let (requests, wins) = synthetic(9, [truth[0], truth[1], truth[2], 1e-4], 3);
+    let few = rate(&requests, &wins, 100.0 * HOUR, &AdvancedTuning::default());
+    assert_eq!(few.status, RateStatus::Insufficient);
+}
+
+#[test]
+fn heavy_flag_follows_the_model_id_prefix() {
+    let line = |m: &str| {
+        json!({"type": "assistant", "timestamp": rfc(1.0), "message": {"id": "m", "model": m,
+            "usage": {"input_tokens": 1, "output_tokens": 2}}})
+        .to_string()
+    };
+    for (model, heavy) in [("claude-fable-5-2", true), ("claude-opus-5-5", false)] {
+        let home = TempDir::new("rate-claude-heavy");
+        let dir = home.path().join(".claude/projects/p");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("a.jsonl"), line(model)).unwrap();
+        let got = requests(&files(home.path()));
+        assert_eq!((got.len(), got[0].heavy), (1, heavy), "{model}");
+    }
+}
+
 #[test]
 fn rate_uses_only_recent_windows_including_the_cutoff_and_excludes_only_missing_requests() {
     let now = 30.0 * DAY_SECS;
@@ -256,7 +333,7 @@ fn claude_parity_on_real_logs() {
         fit.holdout,
         fit.validation()
     );
-    let names = ["uncached_in", "cache_read", "output"];
+    let names = ["uncached_in", "cache_read", "output", "output_heavy"];
     for (pos, &var) in fit.used.iter().enumerate() {
         let (lo, hi) = fit.fold_range[pos];
         println!(

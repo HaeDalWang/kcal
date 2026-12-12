@@ -487,7 +487,10 @@ where
 {
     let mut out = [missing; VARIABLES];
     for (pos, &var) in fit.used.iter().enumerate() {
-        out[var] = pick(pos);
+        // Claude는 열이 하나 더 있다(`claude::VARIABLES`). 공개 환율은 앞의 세 열만 담는다.
+        if let Some(slot) = out.get_mut(var) {
+            *slot = pick(pos);
+        }
     }
     out
 }
