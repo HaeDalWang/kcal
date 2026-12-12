@@ -55,6 +55,10 @@ Download [kcal-windows-x64-setup.exe](https://github.com/HaeDalWang/kcal/release
 
 A development build ran on one Windows 11 PC (tray, tooltip, popover). The released NSIS install/uninstall flow, light mode and positioning across monitors with different scaling have **not been tested**.
 
+### Linux (experimental)
+
+Build from source (`pnpm tauri:build`; needs the [Tauri Linux libraries](https://v2.tauri.app/start/prerequisites/#linux)). Linux has no tray click events, so there is no popover: use the tray menu's **Open dashboard**. GNOME needs an AppIndicator extension to show the tray icon. No installer or auto-update yet, and I have not run it on a real Linux desktop (CI only compiles and tests it).
+
 ## What it measures
 
 Click the menu bar icon and you see, per agent: how much of your 5-hour and weekly limit is left and when it resets, how many tokens the agent loads at startup (system prompt, tools, MCP servers, memory files, skills), and which of those you could turn off to get limit back. kcal runs locally and has no kcal account. In short:
@@ -132,7 +136,7 @@ Open **Settings → Start at login** and turn it on. It is OFF by default; the s
 Fallback: on macOS use **System Settings → General → Login Items → Open at Login → +** and pick kcal.app; on Windows use [the Startup folder](#windows-x64). Remove manual entries separately to avoid duplicate starts.
 
 **What about Windows and Linux?**
-Windows x64: see [installation and limitations](#windows-x64). Linux: not supported.
+Windows x64: see [installation and limitations](#windows-x64). Linux: experimental, see [Linux](#linux-experimental).
 
 **How do I uninstall?**
 
