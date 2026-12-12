@@ -333,9 +333,13 @@ fn codex_parity_on_real_rollouts() {
     let files = rollout_files(&home);
     let events = events(&files);
     let result = window_fit(&events, &AdvancedTuning::default());
-    let fit = result.fit.flatten().expect("fit");
-    let names = ["uncached_in", "cached_in", "output"];
     println!("PARITY files={} events={}", files.len(), events.len());
+    // ~/.codex가 없거나 창이 모자라면 맞출 것이 없다. 숫자만 내는 확인이라 panic 대신 알리고 끝낸다.
+    let Some(fit) = result.fit.flatten() else {
+        println!("PARITY no fit (windows={}) — skip", result.windows);
+        return;
+    };
+    let names = ["uncached_in", "cached_in", "output"];
     println!(
         "PARITY windows={} excluded={} train={:.6} loo={:.6} holdout={:.6} val={:.6}",
         result.windows,
