@@ -599,7 +599,7 @@ fn place_under_icon<R: Runtime>(app: &AppHandle<R>, window: &WebviewWindow<R>, r
     place_popover(app, window, rect)
 }
 
-/// 막대로 그릴 (에이전트, 남은 %). 켠 에이전트만 Claude·Codex·Kiro 순서로.
+/// 막대로 그릴 (에이전트, 남은 %). 켠 에이전트만 `Agent::ALL` 순서로.
 /// 켠 에이전트가 없거나 값이 전부 없으면 `None`(불꽃 아이콘).
 fn bars(
     snapshot: &UsageSnapshot,

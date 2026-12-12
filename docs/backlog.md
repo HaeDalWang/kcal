@@ -19,7 +19,6 @@
 - [ ] Codex 빠른 모드 카드(`D-codex-fast-mode`, `311af5b`, 미릴리스 — v0.1.4에 들어감): 실제 앱에서 본 적 없음(이 Mac `service_tier = "default"`, 미리보기 합성 카드로만 확인). 추천은 Standard(사용자 결정 2026-11-21)라 일부러 빠른 모드를 쓰는 사람은 카드를 숨길 수 없고 알림 점이 남는다 — 불만이 나오면 "그대로 두기" 숨김을 붙인다. Ultrafast(`service_tier` 값이 문서에 없음)·프로젝트 `.codex/config.toml`·profile 층은 안 본다. 배수 표는 2026-11-21 pricing 문서 값이라 문서가 바뀌면 사실표와 함께 다시 본다.
 - [ ] CLAUDE.md 줄이기(0018 작업 A): Opus 없는 플랜의 오류 모양은 모름. Windows 실행 미확인.
 - [ ] `paths` 없는 rules 옮기기(0018 작업 B): 실제 Claude 실행 1회 통과(2026-11-22, 5.3초, 모르는 키 0): 응답 방식 규칙 → 유지, `src/components` 규칙 → `paths`, 릴리스 절차 → 스킬 `cut-release`. 세 제안 모두 내용에 맞았다. 표본 1회라 다른 규칙 모양에서의 품질은 모름. 실제 실행 테스트는 한도 문을 거치지 않으니 남은 한도를 먼저 보고 돌린다: `cd src-tauri && cargo test --lib real_claude_proposes_where_rules_belong -- --ignored --nocapture`. 약점: 스킬로 옮기기 되돌리기 중 SKILL.md 지우기만 실패하면 기록 줄 없이 두 파일이 남고(뒤 되돌리기는 거절하고 수동 명령을 안내), 규칙이 심볼릭 링크면 링크가 끊긴다.
-- [ ] 빈 환경 화면 실제 창: 2026-12-08 빈 HOME dev 앱으로 팝오버 라이트·대시보드 한국어 사용량·점검 탭 확인(겹침·잘림·언어 섞임 0). 남음: 대시보드 880/760/640 폭(이번엔 900만), 로드 중 콘솔 오류(후킹이 로드 뒤였음).
 - [ ] Kiro MCP 안내는 실제 앱에서 보임(2026-12-08: 사용 횟수 칩·JSON·명령 복사·되돌리기). 사용 색인 캐시가 기간만 키로 써서 상한을 바꿔도 옛 결과가 남던 것은 2026-12-09에 고쳤다(`read`가 쓰는 tuning 값 5개 전부를 키로, `coach/usage.rs` `read_key`). 캐시 없는 첫 읽기 120초(세션 5,965개)는 파일 상한을 올렸을 때로 추정한다. 기본값(1,000개)으로는 release·데운 캐시에서 0.53초(확인됨). 남음: 붙여 넣은 JSON으로 Kiro `/tools`에 서버가 뜨는지(추정).
 - [ ] 추가 사용량(`extra_usage`)이 켜진 Claude 계정의 실제 응답 모양(0027 ③, 2026-11-19 구현은 CodexBar 소스 기준).
 
@@ -33,7 +32,7 @@
 재측정 명령: `cargo test --lib -- --ignored --nocapture codex_parity_on_real_rollouts claude_parity_on_real_logs`.
 
 - [ ] Claude 환율이 나빠졌다: 창 135개 중 최근 `claudeRateDays`(7일) 23개 사용(11-28은 89개 중 21개). 검증 R² 0.714 → 0.394, 상태 Estimated → RangeOnly(1%p 단일값 안 냄). cache_read 계수 0. 양이 모자란 게 아니라 더 기다려도 나아진다는 근거가 없다. 원인 모름(후보: 11-28 이후 플랜·모델·캐시 비중 변화, 추정). 확인 = 창별 잔차를 날짜·모델별로 나눠 본다.
-- [ ] Codex: 이 Mac에 `~/.codex`가 없어(2026-12-12 확인) 재측정 불가, 패리티 테스트가 `fit` None으로 panic한다. 11-28 기준값: 창 143개·R² 0.636(RangeOnly), 월별 9월 −0.33 / 10월 0.73 / 11월 0.97. Codex를 쓰는 기기에서 다시 잰다.
+- [ ] Codex: 이 Mac에 `~/.codex`가 없어(2026-12-12 확인) 재측정 불가(패리티 테스트는 맞출 창이 없으면 건너뛴다, 2026-12-12). 11-28 기준값: 창 143개·R² 0.636(RangeOnly), 월별 9월 −0.33 / 10월 0.73 / 11월 0.97. Codex를 쓰는 기기에서 다시 잰다.
 - [ ] 3층(Claude %p, 항목 단위 A/B): 조건(5시간 창 20개 이상)은 채웠다(23개). 기준인 Claude 환율이 RangeOnly라 위 원인부터.
 
 ## 알려진 한계 (고칠 계획 없음, 바뀌면 다시 본다)
@@ -81,11 +80,10 @@
 
 - **Antigravity 2차(0033, 1차 = 한도만 끝, 2026-12-12).** 남은 것:
   - 세션 목록(일별 링·시간대 그래프·시작 컨텍스트는 0034로 됨, 2026-12-12).
-  - 점검(사용자 요청, 2026-12-12): `checks` 기능 대상에 넣는다. Antigravity 설정·컨텍스트 파일(`~/.gemini/` 아래 규칙·MCP 등)이 무엇이고 어디 있는지부터 조사(모름). 지금 metrics·context·health는 Antigravity를 건너뛴다(확인됨).
+  - 점검(사용자 요청, 2026-12-12): `checks` 기능 대상에 넣는다. 지금 metrics·context·health는 Antigravity를 건너뛴다(확인됨). 2026-12-12 조사(agy 1.5.30): 공식 문서상 규칙은 작업 폴더 `GEMINI.md`·`AGENTS.md`와 전역 `~/.gemini/GEMINI.md`, MCP는 전역 `~/.gemini/config/mcp_config.json`·작업 폴더 `.agents/mcp_config.json`, 플러그인 skill은 시작 때 이름·설명만 싣는다(antigravity.google/docs/cli/gcli-migration·plugins, 확인됨). 이 Mac은 규칙 파일 0·MCP 0(`mcp_config.json` 0바이트)이라 판정할 대상이 없다. 모름: 시작 때 싣는 파일 전체 목록·우선순위, 규칙 크기 예산, MCP 도구를 시작에 싣는지, 전역 skill 경로(`~/.gemini/skills/`인지 `config/skills/`인지). 후보: 규칙 파일 크기·`GEMINI.md`/`AGENTS.md` 중복(안내만). 끄기 제안은 사용 기록 출처가 없어 하지 않는다(Codex·Kiro와 같음). 다음 = 임시 폴더에 규칙 파일을 두고 `agy`로 실리는지 확인(요청이 나가므로 한도 소모).
   - 토큰: `conversations/<id>.db`의 `gen_metadata.data`는 protobuf(스키마 비공개). 필드 1.4.x가 토큰 수로 보이나 추정이다. 해독 전에는 쓰지 않는다.
   - Windows: `agy` 설치 위치를 모른다(PATH 탐색 + `%LOCALAPPDATA%\Programs\agy` 추측). Windows 실측과 "로그인 안 됨" 때 `agy usage --json`의 실제 출력·종료 코드 확인(지금은 일반 실패 안내).
   - IDE와 한도 공유: IDE 설치·사용 전후 `agy usage`를 비교해 같은 계정 한도인지 확정(지금은 추정).
-  - 메뉴바 막대·낮음 알림에 Antigravity 기본 창이 다른 에이전트와 같은 규칙으로 들어가는지 dev 앱 라이트·다크 확인(이번에는 dev 앱을 띄우지 않았다).
 - 6층 정기 검진 2차: 주 1회 검진·알림(notification plugin·capability 결정 기록 필요). 1차(대시보드 처방 효과)는 0016.
 - 3b 폴더 선택 측정: 사용자가 폴더를 고르면 그 폴더 기준으로 측정(dialog plugin + capability → 결정 기록).
 - 대시보드 달력·목표 달성 일수(0015 다음).
@@ -103,7 +101,7 @@
   - 정할 것: kcal에 평가 기능을 넣을지. 넣는다면 "이미 있는 점검은 다시 만들지 않고 안내만" 원칙에 따라 `/insights`가 하는 부분은 안내로 두고 빠진 부분만 만든다. 0017 틀(유형·카드)에 맞는 칸이 있는지 먼저 본다.
   - 참고: 다중 에이전트판 [awesome-skills/insights](https://github.com/awesome-skills/insights).
 
-- Linux 2차: 릴리스 산출물(AppImage·deb)·자동 업데이트(1차 0037, 2026-12-12). 1차 컴파일은 PR CI `linux-check`가 첫 확인이다(모름).
+- Linux 2차: 릴리스 산출물(AppImage·deb)·자동 업데이트(1차 0037, 2026-12-12). 1차 컴파일·`pnpm check`는 2026-12-12 수동 CI `linux-check` 통과(확인됨).
 
 - **Claude Code 2.1.307~332 신기능·11/27 vault 자료에서 나온 후보** (2026-11-27 정리. 로그인 만료 표시·MCP 서버 스킬 세기·`/status` 안내는 끝나 지움)
   - 뺀 것(2026-11-30): `CLAUDE_CODE_DISABLE_AGENT_PROGRESS_SUMMARIES` 카드. 진행 요약 요청이 로컬 기록에 안 남아(최근 7일 subagent 기록의 `querySource`에 없음, 확인됨) 개인 기준 비용을 못 보이고, 끄면 진행 표시를 잃는다(0017 "잃는 것 없는 것" 아님). 요약 요청이 기록에 남게 되면 다시 본다.
