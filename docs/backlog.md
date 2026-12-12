@@ -14,7 +14,7 @@
 
 - [ ] v0.1.5·v0.1.6 남은 확인(v0.1.4부터 이어짐): Windows 설치본 첫 실행(아래 "Windows 확인 남음"), 미서명 설치본에서 자동 시작 켠 뒤 재로그인(macOS·Windows). Codex `McpToolCall`이 옛 CLI 버전 rollout에도 있는지는 모름.
 
-- [ ] Keychain: "허용"만 누르면 다시 묻는지 모름. "항상 허용"은 `/usr/bin/security`에 영구 허용이라 README에 설명이 필요할 수 있음. 허용 창에 kcal이 아니라 `security`가 뜰 수 있음(추정). 허용 창 실기는 미확인(dev 빌드에서는 뜨지 않았고 release 서명 빌드는 미확인). 2026-11-20 동료 Mac v0.1.2 설치본에서 허용 창이 뜨지 않았다(사람 보고). Claude Code가 항목을 `security add-generic-password`로 만든다(claude 바이너리, 확인됨) → 같은 `/usr/bin/security`로 읽는 kcal은 묻지 않는 것으로 추정. 다른 앱이 만든 항목이면 뜰 수 있음(추정).
+- [ ] Keychain: 2026-12-12 이 Mac에서 허용 창이 실제로 떴고 요청자는 kcal이 아니라 `security`로 보였다. 사용자가 비밀번호를 두 번 넣었다(확인됨). 다음 실행에서 다시 묻는지는 모름. "허용"만 누르면 다시 묻는지 모름. "항상 허용"은 `/usr/bin/security`에 영구 허용이라 README에 설명이 필요할 수 있음. 허용 창에 kcal이 아니라 `security`가 뜰 수 있음(추정). 허용 창 실기는 미확인(dev 빌드에서는 뜨지 않았고 release 서명 빌드는 미확인). 2026-11-20 동료 Mac v0.1.2 설치본에서 허용 창이 뜨지 않았다(사람 보고). Claude Code가 항목을 `security add-generic-password`로 만든다(claude 바이너리, 확인됨) → 같은 `/usr/bin/security`로 읽는 kcal은 묻지 않는 것으로 추정. 다른 앱이 만든 항목이면 뜰 수 있음(추정).
   - 외부 근거(사용자 요구 조사, 2026-11-19): 인접 메뉴바 앱에서 가장 많이 혼난 지점이다. CodexBar#340 "Always Allow인데 몇 시간마다 다시 묻는다"(👍36, 댓글 32). 실기 확인을 앞당긴다.
 - [ ] Codex 빠른 모드 카드(`D-codex-fast-mode`, `311af5b`, 미릴리스 — v0.1.4에 들어감): 실제 앱에서 본 적 없음(이 Mac `service_tier = "default"`, 미리보기 합성 카드로만 확인). 추천은 Standard(사용자 결정 2026-11-21)라 일부러 빠른 모드를 쓰는 사람은 카드를 숨길 수 없고 알림 점이 남는다 — 불만이 나오면 "그대로 두기" 숨김을 붙인다. Ultrafast(`service_tier` 값이 문서에 없음)·프로젝트 `.codex/config.toml`·profile 층은 안 본다. 배수 표는 2026-11-21 pricing 문서 값이라 문서가 바뀌면 사실표와 함께 다시 본다.
 - [ ] CLAUDE.md 줄이기(0018 작업 A): Opus 없는 플랜의 오류 모양은 모름. Windows 실행 미확인.
