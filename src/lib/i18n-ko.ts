@@ -817,6 +817,7 @@ export const ko = {
     fields: {
       apiIntervalSecs: { label: "Claude·Codex 간격" },
       kiroIntervalSecs: { label: "Kiro 간격" },
+      antigravityIntervalSecs: { label: "Antigravity 간격" },
       refreshMinGapSecs: { label: "새로고침 최소 간격", hint: "연달아 눌러도 이만큼은 기다려요" },
       maxBackoffSecs: { label: "요청 과부하 뒤 최대 간격" },
       ratesTtlSecs: { label: "1%당 토큰 다시 계산" },
@@ -825,6 +826,7 @@ export const ko = {
       httpTimeoutSecs: { label: "사용량 API·MCP 연결 확인" },
       keychainTimeoutSecs: { label: "키체인", hint: "macOS에서만 써요" },
       kiroTimeoutSecs: { label: "kiro-cli" },
+      antigravityTimeoutSecs: { label: "agy" },
       claudeHandoffTimeoutSecs: {
         label: "Claude에게 맡기기",
         hint: "넘으면 멈추고 파일은 그대로예요",

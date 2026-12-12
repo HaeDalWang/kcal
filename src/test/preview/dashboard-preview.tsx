@@ -69,6 +69,7 @@ const SHAPE: Record<Agent, { peak: number; scale: number; perRequest: number }> 
   claude: { peak: 14, scale: 30, perRequest: 0.05 },
   codex: { peak: 11, scale: 60, perRequest: 0.06 },
   kiro: { peak: 16, scale: 6, perRequest: 0.9 },
+  antigravity: { peak: 13, scale: 20, perRequest: 0.05 },
 };
 
 function synthetic(agent: Agent, now: number): HourBucket[] {

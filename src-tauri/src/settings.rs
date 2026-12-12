@@ -677,7 +677,7 @@ mod tests {
     fn unknown_agent_in_file_is_skipped_and_the_rest_kept() {
         let path = temp_file("unknown-agent");
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        std::fs::write(&path, r#"{"enabledAgents":["antigravity","codex"]}"#).unwrap();
+        std::fs::write(&path, r#"{"enabledAgents":["gemini","codex"]}"#).unwrap();
         let settings = load(&path);
         assert_eq!(settings.enabled_agents, [Agent::Codex]);
         assert_eq!(settings.reason, None);

@@ -415,6 +415,71 @@ pub fn kiro_cli(output: &str, now: OffsetDateTime) -> Result<Vec<LimitWindow>, F
     }])
 }
 
+/// `agy usage --json` 출력(결정 0033). 버킷 id로 읽는다: `gemini-*`는 기본 창, `3p-*`(Claude·GPT)는 모델 창.
+/// 모르는 id·window는 건너뛴다. 비공식 형식이라 `status`가 SUCCESS가 아니거나 JSON이 아니면 "예상과 다른 응답"으로 실패한다.
+pub fn antigravity_usage(
+    output: &str,
+    now: OffsetDateTime,
+) -> Result<(Vec<LimitWindow>, Vec<LimitWindow>), Fail> {
+    let unexpected = || {
+        fail(pick(
+            "Antigravity가 예상과 다른 응답을 줬어요. kcal이 다음 확인 때 다시 시도해요.",
+            "Antigravity returned an unexpected answer; kcal retries on the next check.",
+        ))
+    };
+    let Ok(body) = serde_json::from_str::<Value>(output.trim()) else {
+        return unexpected();
+    };
+    let ok = body.get("status").and_then(Value::as_str) == Some("SUCCESS");
+    let Some(groups) = body
+        .pointer("/command/data/groups")
+        .and_then(Value::as_array)
+        .filter(|_| ok)
+    else {
+        return unexpected();
+    };
+    let (mut main, mut models) = (Vec::new(), Vec::new());
+    for bucket in groups
+        .iter()
+        .filter_map(|g| g.get("buckets")?.as_array())
+        .flatten()
+    {
+        let id = match bucket.get("id").and_then(Value::as_str) {
+            Some("gemini-5h" | "3p-5h") => WindowId::FiveHour,
+            Some("gemini-weekly" | "3p-weekly") => WindowId::SevenDay,
+            _ => continue,
+        };
+        let is_model = bucket["id"].as_str().is_some_and(|i| i.starts_with("3p-"));
+        let Some(remaining) = lenient_number(bucket.get("remaining_fraction")) else {
+            return unexpected();
+        };
+        let used = (1.0 - remaining.clamp(0.0, 1.0)) * 100.0;
+        let window =
+            match limit_window(id, Some(used), iso_at(bucket.get("reset_time")), now, "agy") {
+                Ok(w) => w,
+                Err(_) => return unexpected(),
+            };
+        if is_model {
+            models.push(LimitWindow {
+                group: Some(ANTIGRAVITY_MODEL_GROUP.to_owned()),
+                ..window
+            });
+        } else {
+            main.push(window);
+        }
+    }
+    if main.is_empty() {
+        return unexpected();
+    }
+    // 화면 순서는 5시간 → 주간(다른 에이전트와 같다).
+    main.sort_by_key(|w| w.id != WindowId::FiveHour);
+    models.sort_by_key(|w| w.id != WindowId::FiveHour);
+    Ok((main, models))
+}
+
+/// Claude·GPT 버킷의 모델 창 이름. 0027 ③의 `group`.
+const ANTIGRAVITY_MODEL_GROUP: &str = "Claude·GPT";
+
 /// `Retry-After`: 초 또는 HTTP date. 읽을 수 없으면 `None`(간격을 두 배로 늘린다).
 pub fn retry_after_seconds(header: Option<&str>, now: OffsetDateTime) -> Option<u64> {
     let value = header?.trim();
@@ -682,6 +747,60 @@ mod tests {
             kiro_cli(no_reset, NOW),
             fail("Kiro 사용량을 읽지 못했어요. kcal이 다음 확인 때 다시 시도해요.")
         );
+    }
+
+    const AGY_SAMPLE: &str = include_str!("../../../src/test/fixtures/agy-usage.json");
+
+    #[test]
+    fn parses_agy_usage_by_bucket_id() {
+        let (main, models) = antigravity_usage(AGY_SAMPLE, NOW).unwrap();
+        let ids: Vec<_> = main.iter().map(|w| w.id).collect();
+        assert_eq!(ids, [WindowId::FiveHour, WindowId::SevenDay]);
+        assert!((main[0].used_percent - 2.01333).abs() < 0.001);
+        assert_eq!(main[0].resets_at, Some(datetime!(2026-12-12 13:07:28 UTC)));
+        assert_eq!(main[1].resets_at, Some(datetime!(2026-12-19 8:07:28 UTC)));
+        assert!(main.iter().all(|w| w.group.is_none()));
+        assert_eq!(models.len(), 2);
+        assert!(
+            models
+                .iter()
+                .all(|w| w.group.as_deref() == Some("Claude·GPT"))
+        );
+        assert!((models[1].used_percent - 0.883).abs() < 0.001);
+    }
+
+    #[test]
+    fn agy_missing_reset_time_means_no_reset_and_unknown_buckets_are_skipped() {
+        let body = json!({"status": "SUCCESS", "command": {"data": {"groups": [
+            {"buckets": [
+                {"id": "gemini-5h", "remaining_fraction": 0.5},
+                {"id": "gemini-monthly", "remaining_fraction": 0.1, "reset_time": "2026-12-19T08:07:28Z"},
+            ]},
+        ]}}});
+        let (main, models) = antigravity_usage(&body.to_string(), NOW).unwrap();
+        assert_eq!(main.len(), 1);
+        assert_eq!((main[0].used_percent, main[0].resets_at), (50.0, None));
+        assert!(models.is_empty());
+    }
+
+    #[test]
+    fn agy_fails_on_bad_status_garbage_or_no_gemini_bucket() {
+        let expected =
+            fail("Antigravity가 예상과 다른 응답을 줬어요. kcal이 다음 확인 때 다시 시도해요.");
+        let mut failed: Value = serde_json::from_str(AGY_SAMPLE).unwrap();
+        failed["status"] = json!("ERROR");
+        let failed = failed.to_string();
+        assert_eq!(antigravity_usage(&failed, NOW), expected);
+        assert_eq!(antigravity_usage("not json", NOW), expected);
+        assert_eq!(antigravity_usage("", NOW), expected);
+        let only_3p = json!({"status": "SUCCESS", "command": {"data": {"groups": [
+            {"buckets": [{"id": "3p-5h", "remaining_fraction": 0.9}]},
+        ]}}});
+        assert_eq!(antigravity_usage(&only_3p.to_string(), NOW), expected);
+        let bad_reset = json!({"status": "SUCCESS", "command": {"data": {"groups": [
+            {"buckets": [{"id": "gemini-5h", "remaining_fraction": 0.9, "reset_time": "soon"}]},
+        ]}}});
+        assert_eq!(antigravity_usage(&bad_reset.to_string(), NOW), expected);
     }
 
     fn codex_reset(reset_at: Value) -> Result<Vec<LimitWindow>, Fail> {

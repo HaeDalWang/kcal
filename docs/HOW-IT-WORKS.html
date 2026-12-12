@@ -170,9 +170,9 @@
       <p class="eyebrow">kcal · 작동 원리 한 장 · 2026-11-28 main 기준</p>
       <h1>kcal은 무엇을 어디서 읽고, 언제 무엇을 바꾸나</h1>
       <p class="lead">
-        kcal은 메뉴 막대(Windows는 트레이) 앱이다. Claude Code·Codex·Kiro의 <b>남은 사용 한도</b>와,
-        에이전트가 첫 메시지 전에 <b>싣는 토큰(시작 컨텍스트)</b>을 보여 준다. 그리고 안 쓰는
-        플러그인을 사용자가 확인하면 대신 꺼 준다.
+        kcal은 메뉴 막대(Windows는 트레이) 앱이다. Claude Code·Codex·Kiro·Antigravity(한도만)의
+        <b>남은 사용 한도</b>와, 에이전트가 첫 메시지 전에 <b>싣는 토큰(시작 컨텍스트)</b>을 보여
+        준다. 그리고 안 쓰는 플러그인을 사용자가 확인하면 대신 꺼 준다.
       </p>
 
       <div class="pitch">
@@ -287,7 +287,7 @@
             <rect x="336" y="64" width="268" height="44" rx="5" fill="#f5f5f5" stroke="#4f5d75" />
             <text x="348" y="82" font-weight="600" fill="#2d3142">usage/ — 한도 조회</text>
             <text x="348" y="99" font-size="10.5" fill="#4f5d75">
-              타이머 하나: 5분(Kiro 10분), 거절되면 최대 60분
+              타이머 하나: 5분(Kiro·Antigravity 10분), 거절되면 최대 60분
             </text>
             <rect x="336" y="116" width="268" height="44" rx="5" fill="#f5f5f5" stroke="#4f5d75" />
             <text x="348" y="134" font-weight="600" fill="#2d3142">
@@ -435,8 +435,9 @@
 규칙 : 타이머 금지         이유: 메뉴 막대에 늘 떠 있는 앱이라, 쉬는 동안 CPU·배터리를 먹으면 안 된다
 예외 : 한도 조회 타이머 하나  이유: 한도는 Anthropic 서버에만 있고, 바뀌어도 알려 주지 않는다 → 물어봐야만 안다</pre>
         <p>
-          그래서 Rust 쪽 타이머 하나만 5분마다(Kiro는 10분) 묻는다. 나머지(시작 컨텍스트, 환율,
-          지표)는 내 Mac에 있는 파일이라 화면이 값을 달라고 할 때 계산하면 된다. 타이머가 필요 없다.
+          그래서 Rust 쪽 타이머 하나만 5분마다(Kiro·Antigravity는 10분) 묻는다. 나머지(시작
+          컨텍스트, 환율, 지표)는 내 Mac에 있는 파일이라 화면이 값을 달라고 할 때 계산하면 된다.
+          타이머가 필요 없다.
         </p>
         <pre>
 평소:       5분 → 5분 → 5분

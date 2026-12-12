@@ -130,7 +130,7 @@ pub struct HealthReport {
 fn used_unit(agent: Agent) -> BarUnit {
     match agent {
         Agent::Kiro => BarUnit::Credits,
-        Agent::Claude | Agent::Codex => BarUnit::Percent,
+        Agent::Claude | Agent::Codex | Agent::Antigravity => BarUnit::Percent,
     }
 }
 
@@ -290,6 +290,8 @@ fn compute(
     let samples: Vec<AgentSamples> = settings
         .enabled_agents
         .iter()
+        // Antigravity는 사용 기록을 읽지 않아 비교할 것이 없다(결정 0033).
+        .filter(|&&agent| agent != Agent::Antigravity)
         .map(|&agent| read::samples(home, history, agent, since, &settings.tuning))
         .collect();
     let mut report = report(&samples, log, now, days);

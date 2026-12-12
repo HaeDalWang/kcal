@@ -534,6 +534,112 @@ fn kiro_failure_without_sign_in_text_keeps_the_generic_exit_message() {
     );
 }
 
+#[cfg(unix)]
+fn fake_agy_home(name: &str, script: &str) -> PathBuf {
+    use std::os::unix::fs::PermissionsExt;
+    let home = temp_home(name);
+    let cli = home.join(".local/bin/agy");
+    std::fs::create_dir_all(cli.parent().unwrap()).unwrap();
+    std::fs::write(&cli, script).unwrap();
+    std::fs::set_permissions(&cli, std::fs::Permissions::from_mode(0o755)).unwrap();
+    home
+}
+
+#[cfg(unix)]
+fn agy_outcome(name: &str, script: &str) -> Outcome {
+    let home = fake_agy_home(name, script);
+    let ctx = Context::with_urls(home.clone(), String::new(), String::new());
+    let outcome = crate::i18n::with_lang(crate::i18n::Lang::En, || {
+        tauri::async_runtime::block_on(antigravity(
+            &ctx,
+            OffsetDateTime::now_utc(),
+            &Tuning::default(),
+        ))
+    });
+    let _ = std::fs::remove_dir_all(home);
+    outcome
+}
+
+#[cfg(unix)]
+#[test]
+fn antigravity_reads_windows_from_agy_usage_json() {
+    let sample = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../src/test/fixtures/agy-usage.json"
+    );
+    let script = format!("#!/bin/sh\n[ \"$1 $2\" = \"usage --json\" ] || exit 9\ncat '{sample}'\n");
+    let usage = agy_outcome("agy-ok", &script).usage;
+    assert_eq!(usage.reason, None);
+    assert_eq!(usage.source, Some(UsageSource::Cli));
+    assert_eq!(usage.windows.len(), 2);
+    assert_eq!(usage.extras.model_windows.len(), 2);
+}
+
+#[cfg(unix)]
+#[test]
+fn antigravity_failures_are_plain_and_keep_the_app_running() {
+    let usage = agy_outcome("agy-garbage", "#!/bin/sh\necho 'something new'\n").usage;
+    assert_eq!(
+        usage.reason.as_deref(),
+        Some("Antigravity returned an unexpected answer; kcal retries on the next check.")
+    );
+    assert_eq!(usage.reason_kind, Some(ReasonKind::Failure));
+    let usage = agy_outcome("agy-exit2", "#!/bin/sh\necho boom >&2\nexit 2\n").usage;
+    assert!(
+        usage
+            .reason
+            .is_some_and(|r| r.starts_with("Antigravity CLI couldn't report your usage."))
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn antigravity_is_installed_only_when_agy_is_executable() {
+    let home = fake_agy_home("agy-installed", "#!/bin/sh\n");
+    assert!(is_installed(Agent::Antigravity, &home, None));
+    let _ = std::fs::remove_dir_all(home);
+    let empty = temp_home("agy-absent");
+    assert!(!is_installed(Agent::Antigravity, &empty, None));
+    let _ = std::fs::remove_dir_all(empty);
+}
+
+/// 이 Mac의 실제 `agy`로 돌려 본다: `cargo test antigravity_real -- --ignored --nocapture`.
+#[test]
+#[ignore = "needs a signed-in agy on this machine"]
+fn antigravity_real_agy_usage_parses_gemini_windows() {
+    let home = std::env::home_dir().unwrap();
+    let ctx = Context::new(home);
+    let usage = tauri::async_runtime::block_on(antigravity(
+        &ctx,
+        OffsetDateTime::now_utc(),
+        &Tuning::default(),
+    ))
+    .usage;
+    assert_eq!(usage.reason, None, "agy failed: {:?}", usage.reason);
+    let ids: Vec<_> = usage.windows.iter().map(|w| w.id).collect();
+    assert_eq!(
+        ids,
+        [
+            super::super::WindowId::FiveHour,
+            super::super::WindowId::SevenDay
+        ]
+    );
+    println!(
+        "REAL agy: {}",
+        usage
+            .windows
+            .iter()
+            .map(|w| format!(
+                "{} used {:.1}% resets {:?}",
+                w.id.label(),
+                w.used_percent,
+                w.resets_at
+            ))
+            .collect::<Vec<_>>()
+            .join(" | ")
+    );
+}
+
 #[test]
 fn missing_fallback_log_leaves_only_the_api_reason() {
     let home = std::env::temp_dir().join(format!("kcal-test-no-log2-{}", std::process::id()));

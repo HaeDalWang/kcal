@@ -8,14 +8,15 @@ const OLD_BRANCHES: Record<Agent, { label: string; unit: string; features: Agent
   claude: {
     label: "Claude",
     unit: "request",
-    features: ["checks", "usageEvidence", "measuredStartup", "handoff"],
+    features: ["checks", "usageEvidence", "measuredStartup", "handoff", "records"],
   },
   codex: {
     label: "Codex",
     unit: "request",
-    features: ["behaviorDetails", "switchShare", "checks"],
+    features: ["behaviorDetails", "switchShare", "checks", "records"],
   },
-  kiro: { label: "Kiro", unit: "question", features: ["creditLimit", "checks"] },
+  kiro: { label: "Kiro", unit: "question", features: ["creditLimit", "checks", "records"] },
+  antigravity: { label: "Antigravity", unit: "request", features: [] },
 };
 const ALL_FEATURES: AgentFeature[] = [
   "creditLimit",
@@ -25,6 +26,7 @@ const ALL_FEATURES: AgentFeature[] = [
   "usageEvidence",
   "measuredStartup",
   "handoff",
+  "records",
 ];
 
 describe("agent descriptors", () => {

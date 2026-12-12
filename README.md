@@ -4,7 +4,7 @@
 
 <h1 align="center">kcal</h1>
 
-<p align="center"><b>A macOS menu bar and Windows tray app for Claude Code, Codex and Kiro: see what your agent loads before you type, and how much usage limit is left.</b><br/>Local only. Changes your agent config only after you confirm, with a backup and Undo.</p>
+<p align="center"><b>A macOS menu bar and Windows tray app for Claude Code, Codex, Kiro and Antigravity: see what your agent loads before you type, and how much usage limit is left.</b><br/>Local only. Changes your agent config only after you confirm, with a backup and Undo.</p>
 
 <p align="center">
   <img src="docs/assets/demo.gif" alt="kcal demo with demo data: the menu bar popover shows usage limit left and startup context for Claude, Codex and Kiro; the Claude tab shows recent 5-hour window bars (hovering a bar shows its start time and usage) and running sessions, with a confirm dialog before stopping idle ones; then Settings, the dashboard Usage tab with why the limit burned, and Checks, where Optimize shows the exact line to fix and Diagnose turns a plugin off showing the line it changes, then Undo puts it back" width="720">
@@ -13,7 +13,7 @@
 
 **In the author's setup, Claude Code loaded 20.6K tokens before the first message: 5% of Opus 5.5's 400K-token context window. About 79% of that (16.2K) came from what the author added: 45 skills (8.8K), 6 memory files (4.5K), MCP server instructions and tools (2.3K), 4 custom agents (0.6K). Claude Code's own system prompt and tools were 4.4K.** kcal shows the same split for your setup and points at what you could switch off. <sub>Measured with `/context` in Claude Code 2.1.332 on 2026-11-25. Your numbers will differ.</sub>
 
-[CodexBar](https://github.com/steipete/CodexBar) shows usage limits for many AI coding providers, [ccusage](https://github.com/ccusage/ccusage) reads token usage from local logs, and Claude Code's `/context` shows how the context window is used in the current session. kcal puts the limit left and the startup context for Claude Code, Codex and Kiro in one menu bar popover, and suggests what to switch off. Not affiliated with Anthropic, OpenAI or AWS.
+[CodexBar](https://github.com/steipete/CodexBar) shows usage limits for many AI coding providers, [ccusage](https://github.com/ccusage/ccusage) reads token usage from local logs, and Claude Code's `/context` shows how the context window is used in the current session. kcal puts the limit left and the startup context for Claude Code, Codex and Kiro in one menu bar popover, and suggests what to switch off. Antigravity shows the limit left only (via your `agy` CLI). Not affiliated with Anthropic, OpenAI, AWS or Google.
 
 ## Install
 
@@ -25,7 +25,7 @@ curl -fsSL https://raw.githubusercontent.com/HaeDalWang/kcal/main/install.sh | s
 
 The script downloads the latest release, checks its SHA-256, installs `kcal.app` to `/Applications` (or `~/Applications` if that isn't writable, no sudo), and opens it. Run it again to update, or use the in-app updater below. Read [`install.sh`](install.sh) first if you like; it is short.
 
-**What you will see.** kcal has no Dock icon and no window. The first launch opens the popover once under its menu bar icon; after that, click the icon. If you don't see it, your menu bar may be full or behind the notch: quit another menu bar app. kcal turns on the agents it finds (Claude Code, Codex, Kiro); if it finds none, it turns on Claude only. It only reads until you confirm a change.
+**What you will see.** kcal has no Dock icon and no window. The first launch opens the popover once under its menu bar icon; after that, click the icon. If you don't see it, your menu bar may be full or behind the notch: quit another menu bar app. kcal turns on the agents it finds (Claude Code, Codex, Kiro, Antigravity); if it finds none, it turns on Claude only. It only reads until you confirm a change.
 
 **Updates.** In Settings, _Update mode_ is _Manual_ by default: when a newer release exists, the popover menu shows "vX available · Install", and nothing is installed until you click. _Automatic_ downloads and installs a new version by itself and applies it after a restart ("Restart now" in the popover or Settings). kcal asks GitHub for the latest release's `latest.json` at launch and then every 24 hours (Settings → Tuning → "Check for updates every"); **Check now** does it on demand. A download is installed only if its signature matches the key built into the app. Releases before the updater existed have no updater: install once with the line above. Whether the updater can replace this unsigned macOS app on a clean Mac is not verified yet, which is why Manual is the default ([decision 0032](docs/decisions/0032-auto-update.md)).
 
@@ -97,7 +97,7 @@ The full table of what kcal reads, sends and writes, with the source file and fu
 
 - macOS. Built as a universal binary (arm64 and x86_64). The app's declared minimum is macOS 10.13 (Tauri's default).
 - [Claude Code](https://code.claude.com) signed in with a Claude Pro or Max account (limits exist only for subscription plans). With an API key, Bedrock or Vertex you still get startup context, but no limit.
-- Codex CLI and Kiro CLI are optional. kcal shows only the agents you enable in Settings, and enables the ones it finds on first run.
+- Codex CLI, Kiro CLI and Antigravity CLI (`agy`, signed in) are optional. kcal shows only the agents you enable in Settings, and enables the ones it finds on first run.
 - A custom `CLAUDE_CONFIG_DIR` or `CODEX_HOME` is not read yet: kcal reads the default folders (`~/.claude`, `~/.codex`).
 - Windows x64: unsigned NSIS installer; see [Windows](#windows-x64) for installation and limitations.
 

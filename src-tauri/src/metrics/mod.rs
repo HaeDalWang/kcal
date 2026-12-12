@@ -292,10 +292,12 @@ fn compute(home: &Path, history_file: &Path, tuning: &Tuning) -> MetricsSnapshot
         computed_at: now,
         agents: Agent::ALL
             .into_iter()
-            .map(|agent| match agent {
-                Agent::Claude => claude::metrics(home, history_file, secs, tuning),
-                Agent::Codex => codex::metrics(home, secs, tuning),
-                Agent::Kiro => kiro::metrics(home, secs, tuning),
+            .filter_map(|agent| match agent {
+                Agent::Claude => Some(claude::metrics(home, history_file, secs, tuning)),
+                Agent::Codex => Some(codex::metrics(home, secs, tuning)),
+                Agent::Kiro => Some(kiro::metrics(home, secs, tuning)),
+                // 한도만 보여 준다(결정 0033). 요청 수·막대는 2차.
+                Agent::Antigravity => None,
             })
             .collect(),
     }

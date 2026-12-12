@@ -3,7 +3,7 @@
 // 기본은 이 Mac 카드(알림 1개, 점 있음), `?s=none`이면 그대로 두기·숨긴 카드만(점 없음). 앱 번들에는 들어가지 않는다.
 // `?s=fresh`면 갓 설치한 Mac(기록 없음: 빈 지표·컨텍스트·사용량·환율, 점검·스위치 없음)을 그린다.
 // `?s=extras`면 모델 전용 한도·추가 사용량·초기화권이 있는 합성 사용량을 그린다(0027 ③).
-// `&agents=claude,codex`(쉼표 목록)면 켠 에이전트를 그것만으로 덮는다(기본 claude·codex·kiro).
+// `&agents=claude,codex`(쉼표 목록)면 켠 에이전트를 그것만으로 덮는다(기본 claude·codex·kiro·antigravity).
 // `&update=available|downloading|ready|idle`이면 업데이트 상태를 그것으로 덮는다(기본 새 버전 없음). `&mode=auto`면 자동 모드.
 // `&lang=en|ko`면 화면 언어를 고른다(기본은 브라우저 언어를 따르는 auto라, ko 브라우저면 한국어로 나온다).
 import { mockIPC } from "@tauri-apps/api/mocks";

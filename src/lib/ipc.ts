@@ -9,10 +9,10 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { Lang, LanguageChoice } from "@/lib/i18n";
 
 /** Rust `usage::Agent`. */
-export type Agent = "claude" | "codex" | "kiro";
+export type Agent = "claude" | "codex" | "kiro" | "antigravity";
 
 /** Rust `Agent::ALL` 순서. */
-export const AGENTS: readonly Agent[] = ["claude", "codex", "kiro"];
+export const AGENTS: readonly Agent[] = ["claude", "codex", "kiro", "antigravity"];
 
 /** Rust `usage::UsageSource`. 모두 실측 값이다. */
 export type UsageSource = "api" | "log" | "cli";
@@ -488,6 +488,7 @@ export type AdvancedTuning = {
 export type Tuning = {
   apiIntervalSecs: number;
   kiroIntervalSecs: number;
+  antigravityIntervalSecs: number;
   /** 새로고침을 연달아 눌러도 같은 에이전트를 이보다 자주 조회하지 않는다. */
   refreshMinGapSecs: number;
   maxBackoffSecs: number;
@@ -498,6 +499,7 @@ export type Tuning = {
   httpTimeoutSecs: number;
   keychainTimeoutSecs: number;
   kiroTimeoutSecs: number;
+  antigravityTimeoutSecs: number;
   codexSessionsToSearch: number;
   kiroSessionsToSearch: number;
   shapeSessionsToSearch: number;

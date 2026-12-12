@@ -49,7 +49,14 @@ import type {
   WindowComposition,
   WindowPattern,
 } from "@/lib/ipc";
-import { AGENT, expectFields, expectValues, fixture, LOADING } from "@/test/ipc-fixture";
+import {
+  AGENT,
+  expectFields,
+  expectValues,
+  fixture,
+  LOADING,
+  RECORDED_AGENT,
+} from "@/test/ipc-fixture";
 import type { Fields, Values } from "@/test/ipc-fixture";
 
 const WINDOW_ID = { "5h": true, "7d": true, month: true } satisfies Values<WindowId>;
@@ -265,6 +272,7 @@ const ADVANCED_TUNING = {
 const TUNING = {
   apiIntervalSecs: "required",
   kiroIntervalSecs: "required",
+  antigravityIntervalSecs: "required",
   refreshMinGapSecs: "required",
   maxBackoffSecs: "required",
   ratesTtlSecs: "required",
@@ -273,6 +281,7 @@ const TUNING = {
   httpTimeoutSecs: "required",
   keychainTimeoutSecs: "required",
   kiroTimeoutSecs: "required",
+  antigravityTimeoutSecs: "required",
   codexSessionsToSearch: "required",
   kiroSessionsToSearch: "required",
   shapeSessionsToSearch: "required",
@@ -390,7 +399,7 @@ describe("Rust IPC fixtures match ipc.ts types", () => {
     items.forEach((i) => expectFields<ContextItem>(i, CONTEXT_ITEM, "ContextItem"));
     expectValues(
       snapshot.agents.map((a) => a.agent),
-      AGENT,
+      RECORDED_AGENT,
       "Agent",
     );
     expectValues(
@@ -451,7 +460,7 @@ describe("Rust IPC fixtures match ipc.ts types", () => {
     hours.forEach((h) => expectFields<HourBucket>(h, HOUR_BUCKET, "HourBucket"));
     expectValues(
       snapshot.agents.map((a) => a.agent),
-      AGENT,
+      RECORDED_AGENT,
       "Agent",
     );
     expectValues(
@@ -475,7 +484,7 @@ describe("Rust IPC fixtures match ipc.ts types", () => {
     periods.forEach((p) => expectFields<PeriodStats>(p, PERIOD_STATS, "PeriodStats"));
     expectValues(
       report.weekly.map((c) => c.agent),
-      AGENT,
+      RECORDED_AGENT,
       "Agent",
     );
     expectValues(

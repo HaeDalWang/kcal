@@ -238,10 +238,12 @@ pub fn measure(
         computed_at: OffsetDateTime::now_utc(),
         agents: Agent::ALL
             .into_iter()
-            .map(|agent| match agent {
-                Agent::Claude => scan::claude(home, workspace, env, tuning),
-                Agent::Codex => scan::codex(home, workspace, tuning),
-                Agent::Kiro => scan::kiro(home, workspace, tuning),
+            .filter_map(|agent| match agent {
+                Agent::Claude => Some(scan::claude(home, workspace, env, tuning)),
+                Agent::Codex => Some(scan::codex(home, workspace, tuning)),
+                Agent::Kiro => Some(scan::kiro(home, workspace, tuning)),
+                // 한도만 보여 준다(결정 0033). 시작 컨텍스트는 2차.
+                Agent::Antigravity => None,
             })
             .collect(),
     }

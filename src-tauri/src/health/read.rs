@@ -59,6 +59,15 @@ pub fn samples(
         Agent::Claude => claude_samples(home, history, since, tuning),
         Agent::Codex => codex_samples(home, since, tol),
         Agent::Kiro => kiro_samples(home, since),
+        // 사용 기록을 읽지 않는다(결정 0033). `compute`가 이 에이전트를 부르지 않는다.
+        Agent::Antigravity => AgentSamples {
+            agent,
+            requests: Vec::new(),
+            requests_from: None,
+            used: Vec::new(),
+            used_from: None,
+            compactions: None,
+        },
     }
 }
 

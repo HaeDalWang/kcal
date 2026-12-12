@@ -128,6 +128,7 @@ pub async fn fetch(agent: Agent, ctx: &Context, tuning: &Tuning) -> Outcome {
         Agent::Claude => claude(ctx, now, tuning).await,
         Agent::Codex => codex(ctx, now, tuning).await,
         Agent::Kiro => kiro(ctx, now, tuning).await,
+        Agent::Antigravity => antigravity(ctx, now, tuning).await,
     }
 }
 
@@ -440,6 +441,10 @@ pub fn is_installed(agent: Agent, home: &Path, path_env: Option<&std::ffi::OsStr
                     .iter()
                     .any(|p| is_executable(p))
         }
+        // 설정 폴더(`~/.gemini/antigravity-cli`)는 IDE·옛 설치에도 생길 수 있어 보지 않는다. 실행 파일만 본다.
+        Agent::Antigravity => paths::agy_candidates(home, path_env)
+            .iter()
+            .any(|p| is_executable(p)),
     }
 }
 
@@ -725,6 +730,96 @@ async fn kiro(ctx: &Context, now: OffsetDateTime, tuning: &Tuning) -> Outcome {
             ),
         ),
         Err(reason) => Outcome::failed(Agent::Kiro, reason),
+    }
+}
+
+// ---- Antigravity ----
+
+/// `agy usage --json`(결정 0033). 토큰·턴을 쓰지 않고 한도만 읽는다. 공식 명령이지만 출력 형식은 비공식이라
+/// 모양이 다르면 "예상과 다른 응답"으로 실패하고 앱은 계속 돈다.
+async fn antigravity(ctx: &Context, now: OffsetDateTime, tuning: &Tuning) -> Outcome {
+    let agent = Agent::Antigravity;
+    let path_env = std::env::var_os("PATH");
+    let Some(cli) = paths::agy_candidates(&ctx.home, path_env.as_deref())
+        .into_iter()
+        .find(|p| is_executable(p))
+    else {
+        return Outcome::failed(
+            agent,
+            Fail(
+                pick(
+                    "Antigravity CLI(agy)가 설치돼 있지 않아요.",
+                    "Antigravity CLI (agy) isn't installed.",
+                )
+                .to_owned(),
+                ReasonKind::Setup,
+            ),
+        );
+    };
+    let out = match run(
+        &cli,
+        &["usage", "--json"],
+        tuning.antigravity_timeout(),
+        RunInput::default(),
+    )
+    .await
+    {
+        Ok(out) => out,
+        Err(RunError::Timeout) => {
+            return Outcome::failed(
+                agent,
+                Fail(
+                    pick(
+                        "Antigravity가 제시간에 답하지 않았어요. kcal이 다음 확인 때 다시 시도해요.",
+                        "Antigravity didn't answer in time. kcal retries on the next check.",
+                    )
+                    .to_owned(),
+                    ReasonKind::Failure,
+                ),
+            );
+        }
+        Err(RunError::Spawn) => {
+            return Outcome::failed(
+                agent,
+                Fail(
+                    pick(
+                        "Antigravity CLI를 실행하지 못했어요. 설치를 확인한 뒤 새로고침하세요.",
+                        "Can't run Antigravity CLI. Check that it's installed, then press Refresh.",
+                    )
+                    .to_owned(),
+                    ReasonKind::Failure,
+                ),
+            );
+        }
+    };
+    // 로그인 안 됨일 때의 실제 출력은 확인하지 못했다(결정 0033). 문구를 짐작해 가르지 않고 아래 일반 실패 안내에
+    // `agy`로 로그인했는지 확인하라는 말을 함께 둔다.
+    let parsed = if out.status.success() {
+        parse::antigravity_usage(&String::from_utf8_lossy(&out.stdout), now)
+    } else {
+        fail(pick(
+            "Antigravity CLI가 사용량을 알려 주지 못했어요. agy를 실행해 로그인했는지 확인한 뒤 새로고침하세요.",
+            "Antigravity CLI couldn't report your usage. Run agy and make sure you're signed in, then press Refresh.",
+        ))
+    };
+    match parsed {
+        Ok((windows, model_windows)) => Outcome::new(
+            agent,
+            Some((
+                UsageSource::Cli,
+                Reading {
+                    observed_at: Some(now),
+                    windows,
+                    extras: Extras {
+                        model_windows,
+                        ..Extras::default()
+                    },
+                },
+            )),
+            None,
+            None,
+        ),
+        Err(reason) => Outcome::failed(agent, reason),
     }
 }
 

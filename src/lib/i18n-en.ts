@@ -819,6 +819,7 @@ export const en: Messages = {
     fields: {
       apiIntervalSecs: { label: "Claude/Codex check interval" },
       kiroIntervalSecs: { label: "Kiro check interval" },
+      antigravityIntervalSecs: { label: "Antigravity check interval" },
       refreshMinGapSecs: {
         label: "Minimum refresh gap",
         hint: "waits this long even if pressed again",
@@ -830,6 +831,7 @@ export const en: Messages = {
       httpTimeoutSecs: { label: "Usage API and MCP health" },
       keychainTimeoutSecs: { label: "Keychain", hint: "macOS only" },
       kiroTimeoutSecs: { label: "kiro-cli" },
+      antigravityTimeoutSecs: { label: "agy" },
       claudeHandoffTimeoutSecs: {
         label: "Asking Claude",
         hint: "stops after this; files unchanged",

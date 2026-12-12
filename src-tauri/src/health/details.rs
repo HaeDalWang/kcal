@@ -107,7 +107,7 @@ pub(super) fn enrich(weekly: &mut [AgentComparison], home: &Path, tuning: &Tunin
     for comparison in weekly {
         let since = unix_secs(comparison.before.from);
         let (inputs, events) = match comparison.agent {
-            Agent::Kiro => continue,
+            Agent::Kiro | Agent::Antigravity => continue,
             Agent::Claude => (claude_inputs(home, since), Vec::new()),
             Agent::Codex => {
                 let files: Vec<_> = codex::rollout_files(home)

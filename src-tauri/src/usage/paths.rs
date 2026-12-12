@@ -48,6 +48,32 @@ pub fn kiro_cli_candidates(home: &Path, path_env: Option<&std::ffi::OsStr>) -> V
         .collect()
 }
 
+/// Antigravity CLI(`agy`) 후보(결정 0033). macOS는 `~/.local/bin/agy`를 이 Mac에서 확인했다.
+/// Windows 설치 위치는 확인하지 못했다: `%LOCALAPPDATA%\\Programs\\agy`는 추측이고, 실제로는 PATH 탐색이 잡는다.
+pub fn agy_candidates(home: &Path, path_env: Option<&std::ffi::OsStr>) -> Vec<PathBuf> {
+    #[cfg(windows)]
+    let (installed, name) = {
+        let env_local = if cfg!(test) {
+            None
+        } else {
+            std::env::var_os("LOCALAPPDATA")
+        };
+        let local = env_local
+            .map(PathBuf::from)
+            .unwrap_or_else(|| home.join("AppData").join("Local"));
+        (
+            local.join("Programs").join("agy").join("agy.exe"),
+            "agy.exe",
+        )
+    };
+    #[cfg(not(windows))]
+    let (installed, name) = (home.join(".local/bin/agy"), "agy");
+
+    std::iter::once(installed)
+        .chain(on_path(path_env, name))
+        .collect()
+}
+
 /// Claude Code CLI 후보(docs/decisions/0018 "실측 사실"). 설치 위치를 먼저, `PATH`를 다음에 본다.
 pub fn claude_cli_candidates(home: &Path, path_env: Option<&std::ffi::OsStr>) -> Vec<PathBuf> {
     #[cfg(windows)]
@@ -133,6 +159,13 @@ mod tests {
             vec![
                 PathBuf::from("/home/me/.local/bin/kiro-cli"),
                 PathBuf::from("/usr/bin/kiro-cli")
+            ]
+        );
+        assert_eq!(
+            agy_candidates(home, Some(&path)),
+            vec![
+                PathBuf::from("/home/me/.local/bin/agy"),
+                PathBuf::from("/usr/bin/agy")
             ]
         );
     }

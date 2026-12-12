@@ -85,9 +85,12 @@
 
 ## 나중에
 
-- **4번째 에이전트 Antigravity(0027 ④) — 보류, 실제로 쓰는 사용자 기록이 생길 때.** ①설명표 ②대시보드 고르기 ③창 `group`은 끝났다(0027, 2026-11-19).
-  - 읽기 조사(2026-11-21·27, 이 Mac): 기록은 `~/Library/Application Support/Antigravity/User/globalStorage/state.vscdb`(`antigravityUnifiedStateSync.*`, base64 protobuf, 스키마 모름)와 `~/.gemini/antigravity/conversations/*.pb`. 남은 쿼터 API·로컬 파일은 공식 문서에 없다(Settings 화면만). 이 Mac DB는 2026-05-21 뒤 안 바뀌어 검증 불가. 붙인다면 "세션 수만" 지원이 한계(추정). MCP·rules·skills 위치는 문서에 있음(`~/.gemini/config/{mcp_config.json,rules,skills}`, 작업 공간 `.agents/…`).
-  - 붙일 때 다시 볼 것(2026-11-19 초안의 걱정): "전체"에서 한도 단위가 갈림(% 창 / 월 크레딧 / 한도 없음), 동심원 링 4개 이상·팝오버 탭 줄(폭 310)·메뉴바 막대가 좁아짐, 브랜드색 추가는 결정 기록(`docs/design.md`), 에이전트별 tuning 필드 묶기(0007), 공통 칸의 실측/추정 표시(0005), 한도 조회 타이머가 에이전트 수만큼 는다(`usage/schedule.rs`).
+- **Antigravity 2차(0033, 1차 = 한도만 끝, 2026-12-12).** 남은 것:
+  - 세션 목록: `~/.gemini/antigravity-cli/conversation_summaries.db`(SQLite, WAL) `conversation_summaries`(id·step_count·last_modified_time·last_user_input_time·workspace_uris·status 평문, 확인됨). 세션 수·시간대 요청 수부터. 붙이면 `records` 기능(`src/lib/agents.ts`)을 켠다.
+  - 토큰: `conversations/<id>.db`의 `gen_metadata.data`는 protobuf(스키마 비공개). 필드 1.4.x가 토큰 수로 보이나 추정이다. 해독 전에는 쓰지 않는다.
+  - Windows: `agy` 설치 위치를 모른다(PATH 탐색 + `%LOCALAPPDATA%\Programs\agy` 추측). Windows 실측과 "로그인 안 됨" 때 `agy usage --json`의 실제 출력·종료 코드 확인(지금은 일반 실패 안내).
+  - IDE와 한도 공유: IDE 설치·사용 전후 `agy usage`를 비교해 같은 계정 한도인지 확정(지금은 추정).
+  - 메뉴바 막대·낮음 알림에 Antigravity 기본 창이 다른 에이전트와 같은 규칙으로 들어가는지 dev 앱 라이트·다크 확인(이번에는 dev 앱을 띄우지 않았다).
 - 6층 정기 검진 2차: 주 1회 검진·알림(notification plugin·capability 결정 기록 필요). 1차(대시보드 처방 효과)는 0016.
 - 3b 폴더 선택 측정: 사용자가 폴더를 고르면 그 폴더 기준으로 측정(dialog plugin + capability → 결정 기록).
 - `CLAUDE_CONFIG_DIR`·`CODEX_HOME` 재지정 읽기(사용자 요구 조사, 2026-11-19). 0005 "옮기지 않은 것"에서 "요청이 있을 때"로 미룬 것이다. 외부 요청 근거: CodexBar#81 여러 계정(👍28, 댓글 32), openai/codex#4432(👍134, open). 인접 도구 8곳 넘게 같은 요청이 반복된다(조사 보고, 개별 대조는 안 함). kcal 사용자 요청은 아직 없다. 하게 되면 0005를 고치는 결정 기록이 필요하다. README에 "지원 안 함"을 적었다(2026-11-21). 하게 되면 Finder에서 연 앱은 셸 환경 변수를 못 물려받으므로 설정 칸에 경로를 넣는 방식(추정, 확인 = release 앱에서 `std::env::var` 값 로그).

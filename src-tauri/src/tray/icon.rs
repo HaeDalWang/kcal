@@ -42,12 +42,13 @@ const TRACK_RGB: [u8; 3] = [128, 128, 128];
 
 /// 에이전트 브랜드색(sRGB). `src/index.css`의 다크 모드 `--agent-*` oklch(0011)를 옮겼다.
 /// 다크 값을 쓰는 이유: 작업표시줄은 대체로 어둡고, 밝은 바탕에서도 보이는 밝기다.
-/// claude oklch(0.72 0.13 40), codex oklch(0.76 0.15 160), kiro oklch(0.72 0.16 295).
+/// claude oklch(0.72 0.13 40), codex oklch(0.76 0.15 160), kiro oklch(0.72 0.16 295), antigravity oklch(0.72 0.14 255).
 pub fn agent_rgb(agent: Agent) -> [u8; 3] {
     match agent {
         Agent::Claude => [233, 134, 100],
         Agent::Codex => [65, 206, 144],
         Agent::Kiro => [173, 141, 253],
+        Agent::Antigravity => [101, 167, 250],
     }
 }
 

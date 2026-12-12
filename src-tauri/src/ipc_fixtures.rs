@@ -134,11 +134,32 @@ fn usage_snapshot_matches_fixture() {
         reason_kind: Some(ReasonKind::Setup),
         ..claude.clone()
     };
+    let antigravity = AgentUsage {
+        agent: Agent::Antigravity,
+        source: Some(UsageSource::Cli),
+        windows: vec![
+            window(WindowId::FiveHour, 2.0, false),
+            LimitWindow {
+                resets_at: None,
+                ..window(WindowId::SevenDay, 2.5, false)
+            },
+        ],
+        extras: Extras {
+            model_windows: vec![LimitWindow {
+                group: Some("Claude·GPT".into()),
+                ..window(WindowId::FiveHour, 1.8, false)
+            }],
+            ..Extras::default()
+        },
+        reason: None,
+        reason_kind: None,
+        ..claude.clone()
+    };
     let pending = AgentUsage::pending(Agent::Claude);
     check(
         "usage-snapshot",
         &UsageSnapshot {
-            agents: vec![claude, codex, kiro, pending],
+            agents: vec![claude, codex, kiro, antigravity, pending],
         },
     );
 }

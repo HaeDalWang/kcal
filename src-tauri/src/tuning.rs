@@ -19,12 +19,14 @@ const DAY_SECS: u64 = 24 * 60 * 60;
 // ---- 범위(양 끝 포함) ----
 const API_INTERVAL_SECS_RANGE: RangeInclusive<u64> = MINUTE..=DAY_SECS;
 const KIRO_INTERVAL_SECS_RANGE: RangeInclusive<u64> = MINUTE..=DAY_SECS;
+const ANTIGRAVITY_INTERVAL_SECS_RANGE: RangeInclusive<u64> = MINUTE..=DAY_SECS;
 const MAX_BACKOFF_SECS_RANGE: RangeInclusive<u64> = MINUTE..=DAY_SECS;
 const RATES_TTL_SECS_RANGE: RangeInclusive<u64> = MINUTE..=DAY_SECS;
 const CONTEXT_TTL_SECS_RANGE: RangeInclusive<u64> = MINUTE..=DAY_SECS;
 const HTTP_TIMEOUT_SECS_RANGE: RangeInclusive<u64> = 1..=5 * MINUTE;
 const KEYCHAIN_TIMEOUT_SECS_RANGE: RangeInclusive<u64> = 1..=5 * MINUTE;
 const KIRO_TIMEOUT_SECS_RANGE: RangeInclusive<u64> = 1..=5 * MINUTE;
+const ANTIGRAVITY_TIMEOUT_SECS_RANGE: RangeInclusive<u64> = 1..=5 * MINUTE;
 const SESSIONS_RANGE: RangeInclusive<usize> = 1..=500;
 const CLAUDE_LOG_TAIL_BYTES_RANGE: RangeInclusive<u64> = 4 * 1024..=16 * 1024 * 1024;
 const BYTES_PER_TOKEN_RANGE: RangeInclusive<u64> = 1..=16;
@@ -186,6 +188,8 @@ pub struct Tuning {
     /// 한도 조회 간격(Claude·Codex).
     pub api_interval_secs: u64,
     pub kiro_interval_secs: u64,
+    /// `agy usage --json` 조회 간격(결정 0033).
+    pub antigravity_interval_secs: u64,
     /// 새로고침을 연달아 눌러도 같은 에이전트를 이보다 자주 조회하지 않는다.
     pub refresh_min_gap_secs: u64,
     /// 429 뒤 간격을 두 배씩 늘릴 때의 상한.
@@ -198,6 +202,7 @@ pub struct Tuning {
     pub http_timeout_secs: u64,
     pub keychain_timeout_secs: u64,
     pub kiro_timeout_secs: u64,
+    pub antigravity_timeout_secs: u64,
     /// 가장 최근 세션부터 이 수만큼만 훑는다.
     pub codex_sessions_to_search: usize,
     pub kiro_sessions_to_search: usize,
@@ -265,6 +270,7 @@ impl Default for Tuning {
         Self {
             api_interval_secs: 5 * MINUTE,
             kiro_interval_secs: 10 * MINUTE,
+            antigravity_interval_secs: 10 * MINUTE,
             refresh_min_gap_secs: 30,
             max_backoff_secs: 60 * MINUTE,
             rates_ttl_secs: 30 * MINUTE,
@@ -273,6 +279,7 @@ impl Default for Tuning {
             http_timeout_secs: 15,
             keychain_timeout_secs: 10,
             kiro_timeout_secs: 30,
+            antigravity_timeout_secs: 15,
             codex_sessions_to_search: 50,
             kiro_sessions_to_search: 50,
             shape_sessions_to_search: 5,
@@ -320,6 +327,10 @@ impl Tuning {
         Duration::from_secs(self.kiro_interval_secs)
     }
 
+    pub fn antigravity_interval(&self) -> Duration {
+        Duration::from_secs(self.antigravity_interval_secs)
+    }
+
     pub fn refresh_min_gap(&self) -> Duration {
         Duration::from_secs(self.refresh_min_gap_secs)
     }
@@ -352,6 +363,10 @@ impl Tuning {
         Duration::from_secs(self.kiro_timeout_secs)
     }
 
+    pub fn antigravity_timeout(&self) -> Duration {
+        Duration::from_secs(self.antigravity_timeout_secs)
+    }
+
     pub fn update_check_interval(&self) -> Duration {
         Duration::from_secs(self.update_check_hours * 60 * MINUTE)
     }
@@ -366,7 +381,7 @@ impl Tuning {
 
     /// 필드마다 (spec, 범위 안인가). `spec.default`에는 `self`의 값이 들어간다(`spec()`은 기본값으로 부른다).
     /// 검증과 화면용 spec이 이 표 하나를 쓴다. `good_r2 < range_r2`이면 두 필드 모두 범위 밖이다.
-    fn fields(&self) -> [(TuningFieldSpec, bool); 49] {
+    fn fields(&self) -> [(TuningFieldSpec, bool); 51] {
         let a = &self.advanced;
         let r2_order = a.good_r2 >= a.range_r2;
         let (good_r2, good_ok) = field("advanced.goodR2", a.good_r2, &R2_RANGE);
@@ -391,6 +406,11 @@ impl Tuning {
                 "kiroIntervalSecs",
                 self.kiro_interval_secs,
                 &KIRO_INTERVAL_SECS_RANGE,
+            ),
+            field(
+                "antigravityIntervalSecs",
+                self.antigravity_interval_secs,
+                &ANTIGRAVITY_INTERVAL_SECS_RANGE,
             ),
             field(
                 "refreshMinGapSecs",
@@ -427,6 +447,11 @@ impl Tuning {
                 "kiroTimeoutSecs",
                 self.kiro_timeout_secs,
                 &KIRO_TIMEOUT_SECS_RANGE,
+            ),
+            field(
+                "antigravityTimeoutSecs",
+                self.antigravity_timeout_secs,
+                &ANTIGRAVITY_TIMEOUT_SECS_RANGE,
             ),
             field(
                 "codexSessionsToSearch",

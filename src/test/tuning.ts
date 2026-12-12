@@ -7,6 +7,7 @@ import type { Settings, Tuning, TuningFieldSpec } from "@/lib/ipc";
 export const DEFAULT_TUNING: Tuning = {
   apiIntervalSecs: 300,
   kiroIntervalSecs: 600,
+  antigravityIntervalSecs: 600,
   refreshMinGapSecs: 30,
   maxBackoffSecs: 3600,
   ratesTtlSecs: 1800,
@@ -15,6 +16,7 @@ export const DEFAULT_TUNING: Tuning = {
   httpTimeoutSecs: 15,
   keychainTimeoutSecs: 10,
   kiroTimeoutSecs: 30,
+  antigravityTimeoutSecs: 15,
   codexSessionsToSearch: 50,
   kiroSessionsToSearch: 50,
   shapeSessionsToSearch: 5,

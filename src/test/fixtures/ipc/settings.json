@@ -14,6 +14,8 @@
       "rangeR2": 0.3,
       "resetTolSecs": 600
     },
+    "antigravityIntervalSecs": 600,
+    "antigravityTimeoutSecs": 15,
     "apiIntervalSecs": 300,
     "barDays": 7,
     "breakdownDays": 14,
@@ -88,6 +90,13 @@
       "min": 60.0
     },
     {
+      "default": 600.0,
+      "isInteger": true,
+      "key": "antigravityIntervalSecs",
+      "max": 86400.0,
+      "min": 60.0
+    },
+    {
       "default": 30.0,
       "isInteger": true,
       "key": "refreshMinGapSecs",
@@ -140,6 +149,13 @@
       "default": 30.0,
       "isInteger": true,
       "key": "kiroTimeoutSecs",
+      "max": 300.0,
+      "min": 1.0
+    },
+    {
+      "default": 15.0,
+      "isInteger": true,
+      "key": "antigravityTimeoutSecs",
       "max": 300.0,
       "min": 1.0
     },

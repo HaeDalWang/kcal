@@ -23,16 +23,18 @@ pub enum Agent {
     Claude,
     Codex,
     Kiro,
+    Antigravity,
 }
 
 impl Agent {
-    pub const ALL: [Agent; 3] = [Agent::Claude, Agent::Codex, Agent::Kiro];
+    pub const ALL: [Agent; 4] = [Agent::Claude, Agent::Codex, Agent::Kiro, Agent::Antigravity];
 
     pub fn label(self) -> &'static str {
         match self {
             Self::Claude => "Claude",
             Self::Codex => "Codex",
             Self::Kiro => "Kiro",
+            Self::Antigravity => "Antigravity",
         }
     }
 
@@ -42,6 +44,7 @@ impl Agent {
             Self::Claude => "claude",
             Self::Codex => "codex",
             Self::Kiro => "kiro",
+            Self::Antigravity => "antigravity",
         }
     }
 

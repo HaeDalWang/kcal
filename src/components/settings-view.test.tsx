@@ -203,9 +203,11 @@ describe("SettingsView", () => {
     render(<SettingsView settings={settingsWith()} onSaved={onSaved} onBack={() => {}} />);
     fireEvent.click(screen.getByRole("checkbox", { name: "Kiro" }));
     await waitFor(() =>
-      expect(onSaved).toHaveBeenCalledWith(settingsWith(DEFAULT_TUNING, ["claude", "codex"])),
+      expect(onSaved).toHaveBeenCalledWith(
+        settingsWith(DEFAULT_TUNING, ["claude", "codex", "antigravity"]),
+      ),
     );
-    expect(calls).toEqual([{ enabledAgents: ["claude", "codex"] }]);
+    expect(calls).toEqual([{ enabledAgents: ["claude", "codex", "antigravity"] }]);
   });
 
   it("keeps the tuning fields folded and hides the save row until opened", () => {

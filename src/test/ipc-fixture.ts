@@ -38,7 +38,16 @@ export function expectValues<T extends string>(
   expect([...new Set(found)].sort(), where).toEqual(Object.keys(allowed).sort());
 }
 
-export const AGENT = { claude: true, codex: true, kiro: true } satisfies Values<Agent>;
+export const AGENT = {
+  claude: true,
+  codex: true,
+  kiro: true,
+  antigravity: true,
+} satisfies Values<Agent>;
+/** 시작 컨텍스트·요청 지표·점검 비교 fixture에 나오는 에이전트. Antigravity는 한도만이라(0033) 이 목록에 없다. */
+export const RECORDED_AGENT = { claude: true, codex: true, kiro: true } satisfies Values<
+  Exclude<Agent, "antigravity">
+>;
 export const LOADING = {
   startup: true,
   conditional: true,

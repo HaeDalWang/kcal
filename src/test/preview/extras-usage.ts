@@ -49,6 +49,16 @@ export function extrasUsage(now: number): UsageSnapshot {
         source: "cli",
         windows: [win("month", 30, 12 * DAY_MS, { used: 1500, limit: 5000 })],
       },
+      {
+        agent: "antigravity",
+        ...common,
+        source: "cli",
+        windows: [win("5h", 2, 4.6 * HOUR_MS), win("7d", 2, 6.9 * DAY_MS)],
+        modelWindows: [
+          win("5h", 2, 4.6 * HOUR_MS, { group: "Claude·GPT" }),
+          win("7d", 1, 6.9 * DAY_MS, { group: "Claude·GPT" }),
+        ],
+      },
     ],
   };
 }

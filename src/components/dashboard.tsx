@@ -129,7 +129,9 @@ function AgentPanels({
           <AgentIcon agent={agent} className="size-5" />
           {AGENT_LABEL[agent]}
         </h2>
-        <div className="grid grid-cols-1 gap-3 min-[900px]:grid-cols-2">
+        <div
+          className={`grid grid-cols-1 gap-3 ${hasFeature(agent, "records") ? "min-[900px]:grid-cols-2" : ""}`}
+        >
           <div className="flex min-w-0 flex-col gap-3">
             {error && (
               <p role="alert" className="px-3 text-sm text-destructive">
@@ -146,17 +148,21 @@ function AgentPanels({
               {/* 막대가 적으면(Kiro 하루 1개 등) 넓은 대시보드에서 한 덩어리로 보인다. 폭을 막고 최근 쪽(오른쪽)에 붙인다. 트레이는 그대로. */}
               <UsageBars agent={agent} className="h-24 justify-end [&>li]:max-w-6" />
             </div>
-            <RateLine
-              agent={agent}
-              breakdownDays={breakdownDays}
-              kiroLimit={kiroMonthlyLimit(usage)}
-            />
+            {hasFeature(agent, "records") && (
+              <RateLine
+                agent={agent}
+                breakdownDays={breakdownDays}
+                kiroLimit={kiroMonthlyLimit(usage)}
+              />
+            )}
             {hasFeature(agent, "behaviorDetails") && <CodexBehaviorDetails />}
           </div>
           {/* 2열일 때 오른쪽 첫 칸은 위 구분선 없이 왼쪽 첫 줄과 같은 높이에서 시작한다. */}
-          <div className="min-w-0 min-[900px]:[&>section:first-child]:border-t-0">
-            <ContextList agent={agent} charsPerToken={bytesPerToken} />
-          </div>
+          {hasFeature(agent, "records") && (
+            <div className="min-w-0 min-[900px]:[&>section:first-child]:border-t-0">
+              <ContextList agent={agent} charsPerToken={bytesPerToken} />
+            </div>
+          )}
         </div>
       </section>
     );

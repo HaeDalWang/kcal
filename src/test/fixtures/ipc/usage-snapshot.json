@@ -72,6 +72,37 @@
       ]
     },
     {
+      "agent": "antigravity",
+      "checkedAt": "2026-11-04T12:00:00Z",
+      "modelWindows": [
+        {
+          "group": "Claude·GPT",
+          "id": "5h",
+          "resetPassed": false,
+          "resetsAt": "2026-11-04T15:00:00Z",
+          "usedPercent": 1.8
+        }
+      ],
+      "observedAt": "2026-11-04T12:00:00Z",
+      "reason": null,
+      "reasonKind": null,
+      "source": "cli",
+      "windows": [
+        {
+          "id": "5h",
+          "resetPassed": false,
+          "resetsAt": "2026-11-04T15:00:00Z",
+          "usedPercent": 2.0
+        },
+        {
+          "id": "7d",
+          "resetPassed": false,
+          "resetsAt": null,
+          "usedPercent": 2.5
+        }
+      ]
+    },
+    {
       "agent": "claude",
       "checkedAt": null,
       "observedAt": null,

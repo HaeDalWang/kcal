@@ -12,6 +12,7 @@ import {
   AGENT_LABEL,
   agentModelColor,
   hasFeature,
+  recordedAgents,
 } from "@/lib/agents";
 import {
   busiestHour,
@@ -189,7 +190,8 @@ type Props = DayPickerProps & {
 
 export function DailyActivity({ days, selected, onSelect, settings, usages, only }: Props) {
   const { value: metrics, error } = useSnapshot(metricsStore, "daily");
-  const agents = only ? [only] : settings.enabledAgents;
+  const agents = recordedAgents(only ? [only] : settings.enabledAgents);
+  if (agents.length === 0) return null;
   const week = days.map((day) => agentDays(agents, metrics, settings, usages, day));
   const today = week[selected];
   return (

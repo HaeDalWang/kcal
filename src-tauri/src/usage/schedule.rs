@@ -68,6 +68,7 @@ fn base_interval(agent: Agent, tuning: &Tuning) -> Duration {
     match agent {
         Agent::Claude | Agent::Codex => tuning.api_interval(),
         Agent::Kiro => tuning.kiro_interval(),
+        Agent::Antigravity => tuning.antigravity_interval(),
     }
 }
 
@@ -233,12 +234,12 @@ mod tests {
     fn skips_disabled_agents() {
         let now = Instant::now();
         let all = [true; AGENTS];
-        let (_, running) = plan([true, true, false], all, [now; AGENTS], now);
+        let (_, running) = plan([true, true, false, false], all, [now; AGENTS], now);
         assert_eq!(running, [0, 1]);
         // 꺼진 에이전트는 다음 깰 시각에도 영향을 주지 않는다.
-        let due = [now + 5 * MIN, now + 5 * MIN, now + MIN];
+        let due = [now + 5 * MIN, now + 5 * MIN, now + MIN, now + MIN];
         assert_eq!(
-            next_wake([true, true, false], due, now, 5 * MIN),
+            next_wake([true, true, false, false], due, now, 5 * MIN),
             now + 5 * MIN
         );
     }
@@ -246,8 +247,8 @@ mod tests {
     #[test]
     fn fetches_re_enabled_agent_immediately() {
         let now = Instant::now();
-        let due = [now + 3 * MIN, now + 3 * MIN, now + 9 * MIN];
-        let (due, running) = plan([true; AGENTS], [true, true, false], due, now);
+        let due = [now + 3 * MIN, now + 3 * MIN, now + 9 * MIN, now + 9 * MIN];
+        let (due, running) = plan([true; AGENTS], [true, true, false, true], due, now);
         assert_eq!(running, [2]);
         assert_eq!(due[2], now);
         // 계속 켜져 있던 에이전트는 기존 주기를 지킨다.
@@ -261,6 +262,7 @@ mod tests {
         let defaults = Tuning::default();
         assert_eq!(base_interval(Agent::Claude, &defaults), 5 * MIN);
         assert_eq!(base_interval(Agent::Kiro, &defaults), 10 * MIN);
+        assert_eq!(base_interval(Agent::Antigravity, &defaults), 10 * MIN);
     }
 
     #[test]
@@ -304,19 +306,24 @@ mod tests {
     fn refresh_fetches_now_except_rate_limited_or_just_fetched_agents() {
         let now = Instant::now();
         let due = [now + 5 * MIN; AGENTS];
-        let last = [Some(now - MIN), Some(now - Duration::from_secs(10)), None];
+        let last = [
+            Some(now - MIN),
+            Some(now - Duration::from_secs(10)),
+            None,
+            None,
+        ];
         let got = refreshed_due(due, last, [false; AGENTS], now, GAP);
         // 1분 전 조회 → 지금. 10초 전 조회 → 20초 뒤. 조회한 적 없음 → 지금.
-        assert_eq!(got, [now, now + Duration::from_secs(20), now]);
+        assert_eq!(got, [now, now + Duration::from_secs(20), now, now]);
         // 429 뒤 늘어난 간격은 새로고침해도 그대로다.
-        let got = refreshed_due(due, [None; AGENTS], [true, false, false], now, GAP);
-        assert_eq!(got, [now + 5 * MIN, now, now]);
+        let got = refreshed_due(due, [None; AGENTS], [true, false, false, false], now, GAP);
+        assert_eq!(got, [now + 5 * MIN, now, now, now]);
         // 이미 더 이른 예정 시각은 늦추지 않는다.
         let got = refreshed_due([now; AGENTS], last, [false; AGENTS], now, GAP);
         assert_eq!(got, [now; AGENTS]);
         // 최소 간격은 tuning 값을 따른다.
         let got = refreshed_due(due, last, [false; AGENTS], now, 2 * MIN);
-        assert_eq!(got, [now + MIN, now + Duration::from_secs(110), now]);
+        assert_eq!(got, [now + MIN, now + Duration::from_secs(110), now, now]);
     }
 
     #[test]
@@ -324,8 +331,8 @@ mod tests {
         let now = Instant::now();
         let due = [now + 5 * MIN; AGENTS];
         let last = [Some(now - Duration::from_secs(1)); AGENTS];
-        let got = refreshed_due(due, last, [false, true, false], now, Duration::ZERO);
-        assert_eq!(got, [now, now + 5 * MIN, now]);
+        let got = refreshed_due(due, last, [false, true, false, false], now, Duration::ZERO);
+        assert_eq!(got, [now, now + 5 * MIN, now, now]);
     }
 
     #[test]

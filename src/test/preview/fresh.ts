@@ -15,14 +15,16 @@ import type {
 import settings from "@/test/fixtures/ipc/settings.json";
 
 const HOUR_MS = 3_600_000;
+/** 기록을 읽는 에이전트(지표·컨텍스트). Antigravity는 한도만이라 없다(결정 0033). */
 const ALL: readonly Agent[] = ["claude", "codex", "kiro"];
+const SHOWN: readonly Agent[] = [...ALL, "antigravity"];
 
-/** `?agents=claude,codex`(쉼표 목록)면 그 에이전트만, `?lang=en|ko`면 그 언어로 설정을 덮는다. 없으면 3개, 언어는 브라우저 언어를 따른다(`language: "auto"`, 화면 언어는 `use-settings`가 이 값과 `navigator.language`로 정한다). */
+/** `?agents=claude,codex`(쉼표 목록)면 그 에이전트만, `?lang=en|ko`면 그 언어로 설정을 덮는다. 없으면 4개, 언어는 브라우저 언어를 따른다(`language: "auto"`, 화면 언어는 `use-settings`가 이 값과 `navigator.language`로 정한다). */
 export function previewSettings(query: URLSearchParams): Settings {
   const raw = query.get("agents");
   const lang = query.get("lang");
   const mode = query.get("mode");
-  const picked = raw ? ALL.filter((a) => raw.split(",").includes(a)) : [...ALL];
+  const picked = raw ? SHOWN.filter((a) => raw.split(",").includes(a)) : [...SHOWN];
   return {
     ...(settings as Settings),
     enabledAgents: picked,
@@ -104,7 +106,7 @@ export function freshHealth(now: number, enabled: Agent[], days: number): Health
 /** 사용량: 조회는 끝났지만 한도 값이 없다. */
 export function freshUsage(now: number): UsageSnapshot {
   return {
-    agents: ALL.map((agent) => ({
+    agents: SHOWN.map((agent) => ({
       agent,
       source: null,
       observedAt: null,
