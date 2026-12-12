@@ -85,13 +85,13 @@ function EmptyGuide({
     (agent) => snapshot.agents.find((a) => a.agent === agent)?.checkedAt === null,
   );
   const hasRecords = settings.enabledAgents.some((agent) => {
-    // 기록을 읽지 않는 에이전트(Antigravity)는 한도를 읽었으면 보여 줄 값이 있는 것이다.
-    if (!hasFeature(agent, "records")) {
-      const usage = snapshot.agents.find((a) => a.agent === agent);
-      return !!usage && !usage.reason && usage.windows.length > 0;
-    }
+    // 기록이 없거나 비어 있어도 되는 에이전트(Antigravity)는 한도를 읽었으면 보여 줄 값이 있는 것이다(0033).
+    const usage = snapshot.agents.find((a) => a.agent === agent);
+    const isLimitRead = !!usage && !usage.reason && usage.windows.length > 0;
+    if (!hasFeature(agent, "records")) return isLimitRead;
     const m = metrics?.agents.find((a) => a.agent === agent);
-    return !!m && (m.bars.length > 0 || m.hourly.some((h) => h.requests > 0));
+    const hasData = !!m && (m.bars.length > 0 || m.hourly.some((h) => h.requests > 0));
+    return hasData || (hasFeature(agent, "optionalRecords") && isLimitRead);
   });
   // 모든 에이전트가 읽지 못한 상태면 `UnreadableNotices`가 이미 할 일을 말한다(같은 안내를 두 번 띄우지 않는다).
   const isAllUnreadable =
@@ -153,7 +153,7 @@ function AgentPanels({
               {/* 막대가 적으면(Kiro 하루 1개 등) 넓은 대시보드에서 한 덩어리로 보인다. 폭을 막고 최근 쪽(오른쪽)에 붙인다. 트레이는 그대로. */}
               <UsageBars agent={agent} className="h-24 justify-end [&>li]:max-w-6" />
             </div>
-            {hasFeature(agent, "records") && (
+            {hasFeature(agent, "tokenRate") && (
               <RateLine
                 agent={agent}
                 breakdownDays={breakdownDays}

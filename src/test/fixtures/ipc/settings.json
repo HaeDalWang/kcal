@@ -16,6 +16,8 @@
       "rangeR2": 0.3,
       "resetTolSecs": 600
     },
+    "antigravityDailyRequests": 100,
+    "antigravityDbTimeoutSecs": 2,
     "antigravityIntervalSecs": 600,
     "antigravityTimeoutSecs": 15,
     "apiIntervalSecs": 300,
@@ -162,6 +164,13 @@
       "min": 1.0
     },
     {
+      "default": 2.0,
+      "isInteger": true,
+      "key": "antigravityDbTimeoutSecs",
+      "max": 60.0,
+      "min": 1.0
+    },
+    {
       "default": 50.0,
       "isInteger": true,
       "key": "codexSessionsToSearch",
@@ -279,6 +288,13 @@
       "key": "kiroDailyCredits",
       "max": 100000.0,
       "min": 0.0
+    },
+    {
+      "default": 100.0,
+      "isInteger": true,
+      "key": "antigravityDailyRequests",
+      "max": 100000.0,
+      "min": 1.0
     },
     {
       "default": 7.0,

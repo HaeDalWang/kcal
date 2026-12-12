@@ -598,6 +598,10 @@ pub(crate) use codex_scan::{
     codex_mcp_server_states, codex_plugin_states, codex_trusted_projects, trust_key,
 };
 
+#[path = "scan_antigravity.rs"]
+mod antigravity_scan;
+pub use antigravity_scan::antigravity;
+
 // ---------- Kiro ----------
 
 fn kiro_hook_count(home: &Path, workspace: Option<&Path>) -> usize {

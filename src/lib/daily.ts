@@ -90,15 +90,16 @@ export function daysInMonth(day: Date): number {
 }
 
 /**
- * 하루 몫. Claude·Codex = `tuning.dailyGoalPercent`(%p), Kiro = `tuning.kiroDailyCredits`,
+ * 하루 몫. Claude·Codex = `tuning.dailyGoalPercent`(%p), Antigravity = `tuning.antigravityDailyRequests`(요청 수), Kiro = `tuning.kiroDailyCredits`,
  * 0이면 월 한도 ÷ 그 달 일수. 월 한도를 모르면 null(링·몫을 숨긴다).
  */
 export function dailyGoal(
   agent: Agent,
-  tuning: Pick<Tuning, "dailyGoalPercent" | "kiroDailyCredits">,
+  tuning: Pick<Tuning, "dailyGoalPercent" | "kiroDailyCredits" | "antigravityDailyRequests">,
   usage: AgentUsage | undefined,
   day: Date,
 ): number | null {
+  if (hasFeature(agent, "requestRing")) return tuning.antigravityDailyRequests;
   if (!hasFeature(agent, "creditLimit")) return tuning.dailyGoalPercent;
   if (tuning.kiroDailyCredits > 0) return tuning.kiroDailyCredits;
   const limit = kiroMonthlyLimit(usage);

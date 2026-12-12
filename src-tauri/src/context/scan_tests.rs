@@ -571,3 +571,44 @@ fn codex_trusted_projects_lists_only_trusted_paths() {
 fn trust_key_matches_mixed_separators_and_case_on_windows() {
     assert_eq!(trust_key("C:/W/a\\b"), trust_key("c:\\w\\A\\B"));
 }
+
+#[test]
+fn antigravity_reads_verified_rules_skills_and_mcp_once_and_empty_home_is_empty() {
+    let empty = TempDir::new("scan-agy-empty");
+    let got = antigravity(empty.path(), None, &Tuning::default());
+    assert!(got.items.is_empty() && got.warnings.is_empty());
+
+    let home = TempDir::new("scan-agy");
+    let rules = home.write(".gemini/GEMINI.md", "rule");
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(&rules, home.path().join(".gemini/AGENTS.md")).unwrap();
+    home.write(
+        ".gemini/config/skills/review/SKILL.md",
+        "---\nname: review\ndescription: d\n---\nbody",
+    );
+    home.write(
+        ".gemini/config/mcp_config.json",
+        r#"{"mcpServers":{"a":{"command":"x"},"b":{"command":"y","disabled":true}}}"#,
+    );
+    let got = antigravity(home.path(), None, &Tuning::default());
+    let kinds: Vec<(ContextKind, String)> =
+        got.items.iter().map(|i| (i.kind, i.name.clone())).collect();
+    assert_eq!(
+        kinds
+            .iter()
+            .filter(|(k, _)| *k == ContextKind::Instructions)
+            .count(),
+        1
+    );
+    assert_eq!(
+        kinds
+            .iter()
+            .filter(|(k, _)| *k == ContextKind::Skills)
+            .count(),
+        1
+    );
+    assert_eq!(
+        kinds.iter().filter(|(k, _)| *k == ContextKind::Mcp).count(),
+        1
+    );
+}

@@ -45,8 +45,8 @@ type AgentDay = {
   activity: DayActivity;
   models: DailyModelShare[];
   goal: number | null;
-  /** Kiro는 크레딧, 나머지는 %. */
-  isCredits: boolean;
+  /** Kiro는 크레딧, Antigravity는 요청 수, 나머지는 %. */
+  unit: "percent" | "credits" | "requests";
   /** % 에이전트인데 읽은 한도 창이 없다(로그인 못 읽음 등). 0 %가 아니라 모르는 값이다. */
   isUnread: boolean;
   /** % 에이전트인데 요청은 있고 쓴 %p는 0이다. 한도 표본이 아직 오르지 않았거나 앱이 꺼져 있던 때라 0 %를 확정할 수 없다. */
@@ -63,23 +63,28 @@ function agentDays(
   return agents.map((agent) => {
     const m = metrics?.agents.find((a) => a.agent === agent);
     const activity = dayActivity(m?.hourly ?? [], day);
-    const isCredits = hasFeature(agent, "creditLimit");
+    const unit = hasFeature(agent, "creditLimit")
+      ? "credits"
+      : hasFeature(agent, "requestRing")
+        ? "requests"
+        : "percent";
+    const isPercent = unit === "percent";
     const usage = usages?.find((u) => u.agent === agent);
     const isUnread =
-      !isCredits && usage?.checkedAt != null && usage.windows.length === 0 && activity.used === 0;
+      isPercent && usage?.checkedAt != null && usage.windows.length === 0 && activity.used === 0;
     return {
       agent,
       activity,
       models: settings.enabledAgents.length === 1 ? dayModelShares(m?.hourly ?? [], day) : [],
       goal: dailyGoal(agent, settings.tuning, usage, day),
-      isCredits,
+      unit,
       // `bars`는 로컬 구간 기록이다. 한도 조회 여부는 `AgentUsage.windows`로 판단한다.
       isUnread,
       // 한도 %는 표본(앱이 켜져 있을 때만 기록)의 1%p 단위 증가분이라, 오늘은 요청이 있어도 아직 0일 수 있다(0015).
       // 지난날의 0은 확정값이라 오늘만 "집계 전"으로 보인다.
       isPending:
         isSameLocalDay(day, new Date()) &&
-        !isCredits &&
+        isPercent &&
         !isUnread &&
         activity.used === 0 &&
         activity.requests.some((n) => n > 0),
@@ -115,9 +120,9 @@ function ringsLabel(values: readonly AgentDay[], isEmpty = isEmptyDay(values)): 
       if (isEmpty) return `${AGENT_LABEL[v.agent]} ${t.common.noRecord}`;
       if (v.isUnread) return `${AGENT_LABEL[v.agent]} ${t.daily.limitUnread}`;
       if (v.isPending) return `${AGENT_LABEL[v.agent]} ${t.daily.usagePending}`;
-      const used = t.daily.amount(amount.format(v.activity.used), v.isCredits);
+      const used = t.daily.amount(amount.format(v.activity.used), v.unit);
       const goal =
-        v.goal === null ? "" : t.daily.goal(t.daily.amount(amount.format(v.goal), v.isCredits));
+        v.goal === null ? "" : t.daily.goal(t.daily.amount(amount.format(v.goal), v.unit));
       return `${AGENT_LABEL[v.agent]} ${used}${goal}`;
     })
     .join(", ");
@@ -190,7 +195,13 @@ type Props = DayPickerProps & {
 
 export function DailyActivity({ days, selected, onSelect, settings, usages, only }: Props) {
   const { value: metrics, error } = useSnapshot(metricsStore, "daily");
-  const agents = recordedAgents(only ? [only] : settings.enabledAgents);
+  // 기록 파일이 없는 에이전트(Antigravity 미사용·빈 HOME)는 지표에 항목이 없다: 빈 링 카드를 그리지 않는다.
+  const agents = recordedAgents(only ? [only] : settings.enabledAgents).filter(
+    (agent) =>
+      !hasFeature(agent, "optionalRecords") ||
+      !metrics ||
+      metrics.agents.some((m) => m.agent === agent),
+  );
   if (agents.length === 0) return null;
   const week = days.map((day) => agentDays(agents, metrics, settings, usages, day));
   const today = week[selected];
@@ -270,7 +281,7 @@ function TodayCard({ values }: { values: readonly AgentDay[] }) {
                   title={measuredTitle(ringsLabel([v], isEmpty))}
                   className="flex min-w-0 items-baseline gap-2"
                 >
-                  <span className="flex w-16 shrink-0 items-center gap-1.5 text-sm font-medium">
+                  <span className="flex min-w-16 shrink-0 items-center gap-1.5 text-sm font-medium">
                     <span
                       aria-hidden
                       className="size-2 rounded-full"
@@ -301,9 +312,7 @@ function TodayCard({ values }: { values: readonly AgentDay[] }) {
                       >
                         {amount.format(v.activity.used)}
                       </span>
-                      <span className="text-xs text-muted-foreground">
-                        {t.daily.unit(v.isCredits)}
-                      </span>
+                      <span className="text-xs text-muted-foreground">{t.daily.unit(v.unit)}</span>
                       {/* 넘침을 색만으로 알리지 않는다(6절 3). */}
                       {isOver && (
                         <span className="text-xs font-medium text-warn">{t.daily.over}</span>
@@ -315,7 +324,7 @@ function TodayCard({ values }: { values: readonly AgentDay[] }) {
                     <span className="ml-auto text-xs text-muted-foreground tabular-nums">
                       {v.goal === null
                         ? t.daily.noMonthlyLimit
-                        : t.daily.goalLabel(t.daily.amount(amount.format(v.goal), v.isCredits))}
+                        : t.daily.goalLabel(t.daily.amount(amount.format(v.goal), v.unit))}
                     </span>
                   )}
                 </div>
@@ -344,7 +353,12 @@ function TodayCard({ values }: { values: readonly AgentDay[] }) {
                         </span>
                         <span className="ml-auto shrink-0">
                           {amount.format(m.used)}
-                          {v.isCredits ? ` ${t.daily.unit(true)}` : "%p"} · {t.daily.estimated}
+                          {v.unit === "credits"
+                            ? ` ${t.daily.unit("credits")}`
+                            : v.unit === "requests"
+                              ? ` ${t.daily.unit("requests")}`
+                              : "%p"}{" "}
+                          · {t.daily.estimated}
                         </span>
                       </li>
                     ))}

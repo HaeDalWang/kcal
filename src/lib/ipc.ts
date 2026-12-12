@@ -500,6 +500,7 @@ export type Tuning = {
   keychainTimeoutSecs: number;
   kiroTimeoutSecs: number;
   antigravityTimeoutSecs: number;
+  antigravityDbTimeoutSecs: number;
   codexSessionsToSearch: number;
   kiroSessionsToSearch: number;
   shapeSessionsToSearch: number;
@@ -528,6 +529,8 @@ export type Tuning = {
   dailyGoalPercent: number;
   /** 대시보드 Kiro 하루 몫(크레딧). 0이면 월 한도 ÷ 그 달 일수. */
   kiroDailyCredits: number;
+  /** 대시보드 Antigravity 하루 몫(요청 수). */
+  antigravityDailyRequests: number;
   /** 처방 효과: 기준 시각 앞뒤로 비교하는 기간(일). 주간 요약도 이 기간. */
   compareDays: number;
   /** 최적화 점검이 효과 없는 설정을 판정할 때 보는 최근 Claude 기록 기간(일). */

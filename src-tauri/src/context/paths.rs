@@ -116,6 +116,11 @@ pub fn kiro_root(home: &Path) -> PathBuf {
     home.join(".kiro")
 }
 
+/// Antigravity(`agy`) 루트. 기록은 `antigravity-cli/`, 전역 설정은 `config/` 아래(결정 0034).
+pub fn antigravity_root(home: &Path) -> PathBuf {
+    home.join(".gemini")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
