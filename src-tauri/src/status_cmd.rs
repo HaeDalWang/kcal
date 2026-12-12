@@ -15,7 +15,8 @@ use time::OffsetDateTime;
 
 use crate::error::AppError;
 use crate::settings::{SETTINGS_UPDATED_EVENT, Settings, SettingsState};
-use crate::usage::{AgentUsage, UsageSnapshot, UsageState};
+use crate::status_lead::lead_points;
+use crate::usage::{AgentUsage, ReasonKind, UsageSnapshot, UsageState};
 
 const SCHEMA: u32 = 1;
 const FILE_NAME: &str = "status.json";
@@ -25,7 +26,7 @@ const IDENTIFIER: &str = "io.github.haedalwang.kcal";
 const EXIT_OFF: i32 = 2;
 const EXIT_NO_SNAPSHOT: i32 = 3;
 const EXIT_UNREADABLE: i32 = 4;
-const EXIT_USAGE: i32 = 64;
+pub(crate) const EXIT_USAGE: i32 = 64;
 
 /// 스냅샷 쓰기·삭제를 한 번에 하나만(끄는 순간 다른 스레드가 파일을 다시 쓰지 않게).
 static FILE_LOCK: Mutex<()> = Mutex::new(());
@@ -33,7 +34,7 @@ static FILE_LOCK: Mutex<()> = Mutex::new(());
 /// 값이 어디서 왔나. 한도 API·로그·CLI에서 읽은 값은 `measured`, 리셋이 지나 0으로 둔 값은 `estimated`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-enum Source {
+pub(crate) enum Source {
     Measured,
     Estimated,
 }
@@ -41,30 +42,49 @@ enum Source {
 /// 한도 창 하나. 필드 이름은 IPC `LimitWindow`와 같다(`id`·`usedPercent`·`resetsAt`).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct StatusWindow {
-    id: String,
-    used_percent: f64,
+pub(crate) struct StatusWindow {
+    pub(crate) id: String,
+    pub(crate) used_percent: f64,
     #[serde(with = "time::serde::rfc3339::option")]
-    resets_at: Option<OffsetDateTime>,
+    pub(crate) resets_at: Option<OffsetDateTime>,
     #[serde(with = "time::serde::rfc3339::option")]
-    measured_at: Option<OffsetDateTime>,
-    source: Source,
+    pub(crate) measured_at: Option<OffsetDateTime>,
+    pub(crate) source: Source,
+    /// Kiro 크레딧 사용량·한도. 값이 있을 때만.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) used: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) limit: Option<f64>,
+    /// 사용률 - 창에서 지난 시간 비율(%p). 양수면 고르게 쓸 때보다 빠르다(`pace.ts`와 같은 정의, 0036).
+    /// 초기화 시각을 모르면 없다. 읽는 시각 기준으로 다시 계산한다(`at`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) lead_points: Option<f64>,
+    /// 모델 전용 창의 모델 이름(`modelWindows`에만 있다).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    group: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-struct StatusAgent {
-    agent: String,
-    windows: Vec<StatusWindow>,
+#[serde(rename_all = "camelCase")]
+pub(crate) struct StatusAgent {
+    pub(crate) agent: String,
+    pub(crate) windows: Vec<StatusWindow>,
+    /// 기본 5시간·주간·월 창이 아닌 모델 전용 창(Antigravity의 Claude·GPT 등). 기본 창과 섞이지 않는다.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) model_windows: Vec<StatusWindow>,
+    /// 조회가 막힌 종류만(`setup`·`failure`). 이유 문구는 내지 않는다. 막힌 사이에는 마지막 값이 남는다.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) problem: Option<ReasonKind>,
 }
 
 /// 파일과 출력이 같은 모양이다.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct StatusFile {
+pub(crate) struct StatusFile {
     schema: u32,
     #[serde(with = "time::serde::rfc3339")]
     generated_at: OffsetDateTime,
-    agents: Vec<StatusAgent>,
+    pub(crate) agents: Vec<StatusAgent>,
 }
 
 fn build(snapshot: &UsageSnapshot, settings: &Settings, now: OffsetDateTime) -> StatusFile {
@@ -74,7 +94,9 @@ fn build(snapshot: &UsageSnapshot, settings: &Settings, now: OffsetDateTime) -> 
         .filter(|usage| settings.is_enabled(usage.agent))
         .map(|usage| StatusAgent {
             agent: usage.agent.id().to_owned(),
-            windows: windows(usage),
+            windows: windows(usage, &usage.windows, now),
+            model_windows: windows(usage, &usage.extras.model_windows, now),
+            problem: usage.reason_kind,
         })
         .collect();
     StatusFile {
@@ -84,34 +106,52 @@ fn build(snapshot: &UsageSnapshot, settings: &Settings, now: OffsetDateTime) -> 
     }
 }
 
-fn windows(usage: &AgentUsage) -> Vec<StatusWindow> {
+fn windows(
+    usage: &AgentUsage,
+    list: &[crate::usage::LimitWindow],
+    now: OffsetDateTime,
+) -> Vec<StatusWindow> {
     let measured_at = usage.observed_at.or(usage.checked_at);
-    usage
-        .windows
-        .iter()
-        .map(|w| StatusWindow {
-            id: serde_json::to_value(w.id)
+    list.iter()
+        .map(|w| {
+            let id = serde_json::to_value(w.id)
                 .ok()
                 .and_then(|v| v.as_str().map(str::to_owned))
-                .unwrap_or_default(),
-            used_percent: w.used_percent,
-            resets_at: w.resets_at,
-            measured_at,
-            source: if w.reset_passed {
-                Source::Estimated
-            } else {
-                Source::Measured
-            },
+                .unwrap_or_default();
+            StatusWindow {
+                lead_points: lead_points(&id, w.used_percent, w.resets_at, now),
+                id,
+                used_percent: w.used_percent,
+                resets_at: w.resets_at,
+                measured_at,
+                source: if w.reset_passed {
+                    Source::Estimated
+                } else {
+                    Source::Measured
+                },
+                used: w.used,
+                limit: w.limit,
+                group: w.group.clone(),
+            }
         })
         .collect()
 }
 
 /// 읽는 시각 기준 보정. 스냅샷을 찍은 뒤 리셋이 지난 창은 0%(추정)로 본다. 앱이 꺼져 있어도 옛 값을 그대로 내지 않는다.
-fn at(mut file: StatusFile, now: OffsetDateTime) -> StatusFile {
-    for window in file.agents.iter_mut().flat_map(|a| a.windows.iter_mut()) {
-        if window.resets_at.is_some_and(|reset| reset <= now) {
-            window.used_percent = 0.0;
-            window.source = Source::Estimated;
+pub(crate) fn at(mut file: StatusFile, now: OffsetDateTime) -> StatusFile {
+    for agent in &mut file.agents {
+        let all = agent
+            .windows
+            .iter_mut()
+            .chain(agent.model_windows.iter_mut());
+        for window in all {
+            if window.resets_at.is_some_and(|reset| reset <= now) {
+                window.used_percent = 0.0;
+                window.source = Source::Estimated;
+                window.used = window.used.map(|_| 0.0);
+            }
+            window.lead_points =
+                lead_points(&window.id, window.used_percent, window.resets_at, now);
         }
     }
     file
@@ -238,40 +278,50 @@ enum Mode {
     Line,
 }
 
-/// 인자가 `status ...`면 처리하고 종료 코드를 돌려준다. 아니면 `None`(앱을 평소처럼 띄운다).
+/// 인자가 `status ...`·`pick ...`이면 처리하고 종료 코드를 돌려준다. 아니면 `None`(앱을 평소처럼 띄운다).
 /// Tauri builder보다 먼저 불러야 한다: 두 번째 GUI 인스턴스·트레이가 뜨면 안 된다.
 pub fn run_from_args(args: impl IntoIterator<Item = OsString>) -> Option<i32> {
     let args: Vec<OsString> = args.into_iter().collect();
-    if args.first().is_none_or(|first| first != "status") {
-        return None;
-    }
-    attach_parent_console();
-    let mode = match &args[1..] {
-        [] => Some(Mode::Json),
-        [flag] if flag == "--line" => Some(Mode::Line),
+    match args.first()?.to_str()? {
+        "status" => Some(run_status(&args[1..])),
+        "pick" => Some(run_in_home(|config, data| {
+            crate::pick_cmd::run(&args[1..], config, data, OffsetDateTime::now_utc())
+        })),
         _ => None,
-    };
-    let (code, out, err) = match (mode, std::env::home_dir()) {
-        (Some(mode), Some(home)) => {
-            let (config, data) = app_dirs(&home, &|name| std::env::var_os(name));
-            execute(&mode, &config, &data, OffsetDateTime::now_utc())
+    }
+}
+
+fn run_status(args: &[OsString]) -> i32 {
+    let mode = match args {
+        [] => Mode::Json,
+        [flag] if flag == "--line" => Mode::Line,
+        _ => {
+            print_all("", "usage: kcal status [--line]");
+            return EXIT_USAGE;
         }
-        (None, _) => (
-            EXIT_USAGE,
-            String::new(),
-            "usage: kcal status [--line]".to_owned(),
-        ),
-        (_, None) => (
+    };
+    run_in_home(|config, data| execute(&mode, config, data, OffsetDateTime::now_utc()))
+}
+
+/// 홈 폴더에서 설정·데이터 폴더를 찾아 `run`에 넘기고, 결과를 찍은 뒤 종료 코드를 돌려준다.
+fn run_in_home(run: impl FnOnce(&Path, &Path) -> (i32, String, String)) -> i32 {
+    attach_parent_console();
+    let (code, out, err) = match std::env::home_dir() {
+        Some(home) => {
+            let (config, data) = app_dirs(&home, &|name| std::env::var_os(name));
+            run(&config, &data)
+        }
+        None => (
             EXIT_UNREADABLE,
             String::new(),
             "no home directory".to_owned(),
         ),
     };
     print_all(&out, &err);
-    Some(code)
+    code
 }
 
-fn print_all(out: &str, err: &str) {
+pub(crate) fn print_all(out: &str, err: &str) {
     use std::io::Write;
     if !out.is_empty() {
         let _ = writeln!(std::io::stdout(), "{out}");
@@ -283,30 +333,50 @@ fn print_all(out: &str, err: &str) {
 
 /// (종료 코드, stdout, stderr). 파일 읽기만 하고 네트워크·창은 쓰지 않는다.
 fn execute(mode: &Mode, config: &Path, data: &Path, now: OffsetDateTime) -> (i32, String, String) {
+    with_status(config, data, now, |file| {
+        let out = match mode {
+            Mode::Json => serde_json::to_string_pretty(&file).unwrap_or_default(),
+            Mode::Line => line(&file, now),
+        };
+        (0, out, String::new())
+    })
+}
+
+/// 설정이 꺼져 있거나 파일이 없거나 못 읽으면 안내와 종료 코드 2·3·4를, 아니면 읽는 시각으로 보정한 파일을 `f`에 준다.
+/// `f`는 설정 언어 안에서 돈다(`pick`도 같은 종료 코드·안내를 쓴다).
+pub(crate) fn with_status(
+    config: &Path,
+    data: &Path,
+    now: OffsetDateTime,
+    f: impl FnOnce(StatusFile) -> (i32, String, String),
+) -> (i32, String, String) {
     let settings = crate::settings::load(&config.join("settings.json"));
     let lang = settings.effective_language();
+    let run = || match load(&settings, data, now) {
+        Ok(file) => f(file),
+        Err(result) => result,
+    };
     // 테스트는 전역 언어를 바꾸지 않는다(다른 테스트가 한국어를 기대한다).
     #[cfg(test)]
-    return crate::i18n::with_lang(lang, || respond(mode, &settings, data, now));
+    return crate::i18n::with_lang(lang, run);
     #[cfg(not(test))]
     {
         crate::i18n::set(lang);
-        respond(mode, &settings, data, now)
+        run()
     }
 }
 
-fn respond(
-    mode: &Mode,
+fn load(
     settings: &Settings,
     data: &Path,
     now: OffsetDateTime,
-) -> (i32, String, String) {
+) -> Result<StatusFile, (i32, String, String)> {
     if !settings.status_command {
         let message = crate::tr!(
             "kcal status가 꺼져 있어요. kcal 설정에서 '에이전트용 조회 명령'을 켜세요.",
             "kcal status is off. Turn on 'Status command for agents' in kcal settings."
         );
-        return (EXIT_OFF, String::new(), message);
+        return Err((EXIT_OFF, String::new(), message));
     }
     let text = match std::fs::read_to_string(data.join(FILE_NAME)) {
         Ok(text) => text,
@@ -315,20 +385,15 @@ fn respond(
                 "아직 측정값이 없어요. kcal 앱을 실행해 첫 조회가 끝나길 기다리세요.",
                 "No measurement yet. Start the kcal app and wait for its first check."
             );
-            return (EXIT_NO_SNAPSHOT, String::new(), message);
+            return Err((EXIT_NO_SNAPSHOT, String::new(), message));
         }
-        Err(error) => return unreadable(&error.to_string()),
+        Err(error) => return Err(unreadable(&error.to_string())),
     };
-    let file = match serde_json::from_str::<StatusFile>(&text) {
-        Ok(file) if file.schema == SCHEMA => at(file, now),
-        Ok(file) => return unreadable(&format!("schema {}", file.schema)),
-        Err(error) => return unreadable(&error.to_string()),
-    };
-    let out = match mode {
-        Mode::Json => serde_json::to_string_pretty(&file).unwrap_or_default(),
-        Mode::Line => line(&file, now),
-    };
-    (0, out, String::new())
+    match serde_json::from_str::<StatusFile>(&text) {
+        Ok(file) if file.schema == SCHEMA => Ok(at(file, now)),
+        Ok(file) => Err(unreadable(&format!("schema {}", file.schema))),
+        Err(error) => Err(unreadable(&error.to_string())),
+    }
 }
 
 fn unreadable(why: &str) -> (i32, String, String) {
@@ -378,7 +443,7 @@ fn line(file: &StatusFile, now: OffsetDateTime) -> String {
     parts.join(" | ")
 }
 
-fn age(elapsed: time::Duration) -> String {
+pub(crate) fn age(elapsed: time::Duration) -> String {
     let minutes = elapsed.whole_minutes().max(0);
     match minutes {
         0..=59 => format!("{minutes}m ago"),
@@ -440,6 +505,7 @@ mod tests {
         );
     }
     use crate::usage::{Agent, Extras, LimitWindow, UsageSource, WindowId};
+    use serde_json::json;
     use time::macros::datetime;
 
     const NOW: OffsetDateTime = datetime!(2026-12-12 10:00 UTC);
@@ -466,7 +532,7 @@ mod tests {
             }],
             extras: Extras::default(),
             reason: Some("token sk-secret-1234 rejected".into()),
-            reason_kind: None,
+            reason_kind: Some(ReasonKind::Failure),
             checked_at: Some(NOW),
         }
     }
@@ -503,10 +569,49 @@ mod tests {
         assert_eq!(window["measuredAt"], "2026-12-12T09:57:00Z");
         assert_eq!(window["source"], "measured");
         assert_eq!(agents[1]["windows"][0]["source"], "estimated");
+        assert_eq!(agents[0]["problem"], "failure", "문구가 아니라 종류만");
+        assert_eq!(window["leadPoints"], 42.0 - 100.0 * 3.0 / 5.0);
+        assert!(window.get("used").is_none() && window.get("modelWindows").is_none());
         let text = json.to_string();
         for forbidden in ["sk-secret", "reason", "token", "/Users", "account"] {
             assert!(!text.contains(forbidden), "{forbidden} leaked: {text}");
         }
+    }
+
+    #[test]
+    fn kiro_credits_and_antigravity_model_windows_are_separate_fields() {
+        let mut kiro = usage(Agent::Kiro, 54.0, datetime!(2027-01-01 0:00 UTC), false);
+        kiro.windows[0].id = WindowId::Month;
+        kiro.windows[0].used = Some(2500.0);
+        kiro.windows[0].limit = Some(4630.0);
+        let mut agy = usage(
+            Agent::Antigravity,
+            10.0,
+            NOW + time::Duration::days(3),
+            false,
+        );
+        agy.windows[0].id = WindowId::SevenDay;
+        agy.extras.model_windows = vec![LimitWindow {
+            group: Some("Claude·GPT".into()),
+            ..agy.windows[0].clone()
+        }];
+        let settings = Settings {
+            enabled_agents: vec![Agent::Kiro, Agent::Antigravity],
+            ..Settings::default()
+        };
+        let snapshot = UsageSnapshot {
+            agents: vec![kiro, agy],
+        };
+        let json = serde_json::to_value(build(&snapshot, &settings, NOW)).unwrap();
+        let month = &json["agents"][0]["windows"][0];
+        assert_eq!(
+            (&month["used"], &month["limit"]),
+            (&json!(2500.0), &json!(4630.0))
+        );
+        let agy = &json["agents"][1];
+        assert!(agy["windows"][0].get("group").is_none());
+        assert_eq!(agy["modelWindows"][0]["group"], "Claude·GPT");
+        assert_eq!(agy["modelWindows"][0]["id"], "7d");
     }
 
     #[test]

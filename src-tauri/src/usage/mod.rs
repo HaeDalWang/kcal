@@ -150,7 +150,7 @@ impl LimitWindow {
 
 /// `reason`의 종류. `Setup`은 사용자가 할 일(설치·로그인·허용)이라 화면이 차분하게 보이고,
 /// `Failure`만 오류로 보인다. TS 짝은 `ipc.ts`의 `ReasonKind`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ReasonKind {
     Setup,

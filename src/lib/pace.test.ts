@@ -43,11 +43,23 @@ describe("paceOf", () => {
   });
 
   it("uses the calendar month before resetsAt as the month window start", () => {
-    // 11/05 12:00Z 리셋 기준 시작은 10/05(지역 달력). 길이는 30일 안팎.
+    // 11/05 12:00Z 리셋 기준 시작은 10/05(UTC 달력). 길이는 30일 안팎.
     const resetsAt = new Date(now + 15 * 24 * HOUR_MS).toISOString();
     const pace = paceOf({ id: "month", usedPercent: 0, resetsAt, resetPassed: false }, 50, now);
     expect(pace?.expectedRemaining).toBeGreaterThan(45);
     expect(pace?.expectedRemaining).toBeLessThan(55);
+  });
+
+  it("counts the month window in UTC so every time zone gets the same pace", () => {
+    // 2027-01-01T00:00Z 리셋 → 시작 2026-12-01T00:00Z(31일). 12/16 12:00Z는 정확히 절반.
+    const at = Date.parse("2026-12-16T12:00:00Z");
+    const window = {
+      id: "month",
+      usedPercent: 0,
+      resetsAt: "2027-01-01T00:00:00Z",
+      resetPassed: false,
+    } as const;
+    expect(paceOf(window, 50, at)?.expectedRemaining).toBe(50);
   });
 
   it("returns null without resetsAt, after reset, or before any time has elapsed", () => {
