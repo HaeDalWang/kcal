@@ -8,7 +8,7 @@
 
 ## 진행 중
 
-- [ ] v0.1.8(2026-12-12 태그): Antigravity 4번째 에이전트(0033, 한도만). release workflow가 초안을 만든다. 사람이 할 일: 초안 확인 후 게시. 게시 뒤 `latest.json`이 0.1.8을 주는지 보고, 미서명 macOS 교체 실기(0032 ③)를 v0.1.7 → v0.1.8로 1회(팝오버 "v0.1.8 available · Install").
+- [ ] v0.1.8(2026-12-12 태그): Antigravity 4번째 에이전트(0033, 한도만). 2026-12-12 게시, `releases/latest/download/latest.json`이 0.1.8을 준다(확인됨). 미서명 macOS 앱 내 교체(0032 ③): 이 Mac에서 v0.1.7 → v0.1.8 Install 성공(2026-12-12, 사용자 화면에 Antigravity 탭, 확인됨). 남은 일: 다른 Mac(처음 설치한 상태)에서도 되는지는 모름.
 
 ## 사람이 확인할 것 (실기·실계정)
 
@@ -86,7 +86,9 @@
 ## 나중에
 
 - **Antigravity 2차(0033, 1차 = 한도만 끝, 2026-12-12).** 남은 것:
-  - 세션 목록: `~/.gemini/antigravity-cli/conversation_summaries.db`(SQLite, WAL) `conversation_summaries`(id·step_count·last_modified_time·last_user_input_time·workspace_uris·status 평문, 확인됨). 세션 수·시간대 요청 수부터. 붙이면 `records` 기능(`src/lib/agents.ts`)을 켠다.
+  - 대시보드(사용자 요청, 2026-12-12): Antigravity 탭에 일별 링·시간대 그래프·세션 목록을 붙이고 `records` 기능(`src/lib/agents.ts`)을 켠다. 지금은 `features`가 비어 탭에 한도만 나온다(확인됨). 원천은 `~/.gemini/antigravity-cli/conversation_summaries.db`(SQLite, WAL) `conversation_summaries`(id·step_count·last_modified_time·last_user_input_time·workspace_uris·status 평문, 확인됨). 세션 수·시간대 요청 수부터. WAL이라 읽기 전용 열기가 실패했다(확인됨): 복사본을 읽거나 WAL 모드로 연다.
+  - 링 기준: 토큰 해독(아래) 전에는 링을 무엇으로 채울지 정해야 한다. 후보 ① 요청 수(step_count) ② 한도 사용률 변화. ②를 쓰려면 `limit-history.jsonl`에 Antigravity를 쌓아야 한다(지금은 Claude만 쌓인다, 확인됨). 결정이 필요하면 결정 기록.
+  - 점검(사용자 요청, 2026-12-12): `checks` 기능 대상에 넣는다. Antigravity 설정·컨텍스트 파일(`~/.gemini/` 아래 규칙·MCP 등)이 무엇이고 어디 있는지부터 조사(모름). 지금 metrics·context·health는 Antigravity를 건너뛴다(확인됨).
   - 토큰: `conversations/<id>.db`의 `gen_metadata.data`는 protobuf(스키마 비공개). 필드 1.4.x가 토큰 수로 보이나 추정이다. 해독 전에는 쓰지 않는다.
   - Windows: `agy` 설치 위치를 모른다(PATH 탐색 + `%LOCALAPPDATA%\Programs\agy` 추측). Windows 실측과 "로그인 안 됨" 때 `agy usage --json`의 실제 출력·종료 코드 확인(지금은 일반 실패 안내).
   - IDE와 한도 공유: IDE 설치·사용 전후 `agy usage`를 비교해 같은 계정 한도인지 확정(지금은 추정).
