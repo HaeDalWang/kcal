@@ -6,7 +6,7 @@
 - Why: the popover (310px) stacked every setting on one screen, most rows had only a title, and the menu bar icon could not be previewed before choosing. Settings will keep growing. User picked this from mockups on 2026-12-12.
 - Cost: one more window in `capabilities/default.json` (`windows` list only, permissions unchanged). Linux gains a way to reach settings (dashboard button), which it lacked (0037: no popover).
 
-- 상태: 구현함(커밋 전). 날짜: 2026-12-12. 앞선 결정: [0010](0010-tray-and-dashboard.md), [0011](0011-visual-design.md), [0037](0037-linux-first.md).
+- 상태: 구현함(v0.1.9). 날짜: 2026-12-12. 앞선 결정: [0010](0010-tray-and-dashboard.md), [0011](0011-visual-design.md), [0037](0037-linux-first.md).
 
 ## 결정
 
