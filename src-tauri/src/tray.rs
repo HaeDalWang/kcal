@@ -419,6 +419,13 @@ fn toggle_popover<R: Runtime>(app: &AppHandle<R>, rect: Rect) {
 /// 보이는 팝오버는 포커스를 잃으면 숨으므로(`setup`), 열 때 포커스를 준다. 아이콘 클릭과 같다.
 pub fn show_once<R: Runtime>(app: &AppHandle<R>) {
     if !POPOVER_SUPPORTED {
+        // Linux: 팝오버를 못 여니 첫 실행엔 대시보드를 연다(트레이가 안 보이는 데스크톱에서도 앱이 떴음을 알게).
+        let app = app.clone();
+        tauri::async_runtime::spawn(async move {
+            if let Err(error) = open_dashboard(app, None, None).await {
+                eprintln!("first run: open dashboard: {error:?}");
+            }
+        });
         return;
     }
     let app = app.clone();

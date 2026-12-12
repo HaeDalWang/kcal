@@ -10,7 +10,7 @@
 
 ## 결정
 
-- **팝오버 없음**: `tray.rs`의 `POPOVER_SUPPORTED`(`!cfg!(target_os = "linux")`)가 false이면 트레이 클릭 처리와 첫 실행 팝오버(`show_once`)를 건너뛴다. cfg!라 macOS에서도 컴파일된다. 위치 계산 코드는 `not(macos)` 그대로다.
+- **팝오버 없음**: `tray.rs`의 `POPOVER_SUPPORTED`(`!cfg!(target_os = "linux")`)가 false이면 트레이 클릭 처리를 건너뛰고, 첫 실행(`show_once`)에는 팝오버 대신 대시보드를 연다(트레이가 안 보이는 데스크톱에서도 앱이 떴음을 알게). cfg!라 macOS에서도 컴파일된다. 위치 계산 코드는 `not(macos)` 그대로다.
 - **진입점**: Linux 트레이 메뉴에 "대시보드 열기 / Open dashboard"를 넣는다(기존 `open_dashboard`). macOS·Windows 메뉴는 그대로(종료만).
 - **창 효과**: `windowEffects`는 Linux 미지원이라 무시된다(Tauri 문서). `public/theme-init.js`는 `Mac|Windows`에만 `vibrancy`를 붙이므로 Linux는 이미 불투명 단색이다. 설정 변경 없음.
 - **경로·인증**: 기존 `not(macos)` 분기(`~/.claude/.credentials.json`)를 쓴다. `CLAUDE_CONFIG_DIR`은 다른 OS와 같이 아직 안 읽는다.
