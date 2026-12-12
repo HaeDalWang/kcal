@@ -594,6 +594,10 @@ export type Settings = {
   language: LanguageChoice;
   /** 마지막으로 `setUiLanguage`로 알린 화면 언어. 자동일 때 Rust 문구(트레이·오류·항목 이름)가 쓴다. */
   resolvedLanguage: Lang;
+  /** Claude Code 설정 폴더 재지정(0035). 빈 문자열이면 `CLAUDE_CONFIG_DIR`, 없으면 `~/.claude`. */
+  claudeConfigDir: string;
+  /** Codex 폴더 재지정(0035). 빈 문자열이면 `CODEX_HOME`, 없으면 `~/.codex`. */
+  codexHome: string;
 };
 
 /** Rust `settings::SETTINGS_UPDATED_EVENT`. */
@@ -636,6 +640,11 @@ export function setSettings(
     ...(trayIcon && { trayIcon }),
     ...(updateMode && { updateMode }),
   });
+}
+
+/** Claude·Codex 폴더 재지정을 저장한다(빈 문자열 = 해제). 없는 폴더·상대 경로·`..`는 `invalid_input`. */
+export function setConfigDirs(claude: string, codex: string): Promise<Settings> {
+  return invoke<Settings>("set_config_dirs", { claude, codex });
 }
 
 /** 프론트엔드가 정한 화면 언어를 Rust에 알린다(0021). Rust는 남겨 두고, 바뀌었으면 자기 문구를 다시 만든다. */

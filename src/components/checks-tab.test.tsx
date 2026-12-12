@@ -162,6 +162,8 @@ describe("ChecksTab", () => {
       reason: null,
       language: "auto",
       resolvedLanguage: "ko",
+      claudeConfigDir: "",
+      codexHome: "",
     };
     const recent = { ...EFFORT_APPLIED, at: ago(1) };
     const old = {
@@ -258,6 +260,8 @@ describe("ChecksTab", () => {
       reason: null,
       language: "auto",
       resolvedLanguage: "ko",
+      claudeConfigDir: "",
+      codexHome: "",
     };
     mock({
       get_checks: () => [LONG_CHECK],

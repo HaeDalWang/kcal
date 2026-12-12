@@ -6,10 +6,10 @@ use std::path::{Path, PathBuf};
 #[cfg(target_os = "macos")]
 pub const CLAUDE_KEYCHAIN_SERVICE: &str = "Claude Code-credentials";
 
-/// Windows·Linux의 Claude Code 평문 credentials 파일. macOS는 Keychain을 쓴다.
-#[cfg(not(target_os = "macos"))]
+/// Windows·Linux의 Claude Code 평문 credentials 파일. macOS는 Keychain을 쓰되, 폴더를 재지정했으면
+/// Keychain 항목이 폴더마다 달라(공식 문서; 이름은 문서에 없다) 이 파일을 본다(0035).
 pub fn claude_credentials_file(home: &Path) -> PathBuf {
-    home.join(".claude").join(".credentials.json")
+    crate::context::paths::claude_root(home).join(".credentials.json")
 }
 
 /// statusLine 기록기(agent-usage-audit)가 남기는 Claude rate limit 기록.
@@ -18,11 +18,11 @@ pub fn claude_statusline_log(home: &Path) -> PathBuf {
 }
 
 pub fn codex_auth_file(home: &Path) -> PathBuf {
-    home.join(".codex").join("auth.json")
+    crate::context::paths::codex_root(home).join("auth.json")
 }
 
 pub fn codex_sessions_dir(home: &Path) -> PathBuf {
-    home.join(".codex").join("sessions")
+    crate::context::paths::codex_root(home).join("sessions")
 }
 
 /// kiro-cli 후보. 메뉴바 앱의 PATH는 짧아서 보통 설치 위치를 먼저 본다.

@@ -339,6 +339,8 @@ const SETTINGS = {
   reason: "required",
   language: "required",
   resolvedLanguage: "required",
+  claudeConfigDir: "required",
+  codexHome: "required",
 } satisfies Fields<Settings>;
 const TRAY_ICON = { bars: true, percent: true, icon: true } satisfies Values<TrayIcon>;
 const UPDATE_MODE = { auto: true, manual: true } satisfies Values<UpdateMode>;

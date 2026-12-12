@@ -372,7 +372,13 @@ fn claude_token(
 const SECURITY_ITEM_NOT_FOUND: i32 = 44;
 
 #[cfg(target_os = "macos")]
-async fn claude_credentials(_home: &Path, keychain_timeout: Duration) -> Result<Secret, Fail> {
+async fn claude_credentials(home: &Path, keychain_timeout: Duration) -> Result<Secret, Fail> {
+    // 폴더를 재지정했으면 기본 Keychain 항목은 다른 계정이다. 그 폴더의 파일만 본다(0035).
+    if crate::context::paths::claude_override().is_some() {
+        return std::fs::read_to_string(paths::claude_credentials_file(home))
+            .map(Secret)
+            .or_else(|_| setup(claude_sign_in()));
+    }
     read_keychain(
         Path::new("/usr/bin/security"),
         paths::CLAUDE_KEYCHAIN_SERVICE,

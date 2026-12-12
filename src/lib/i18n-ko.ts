@@ -780,6 +780,12 @@ export const ko = {
   settings: {
     trayIcon: "메뉴바 아이콘",
     trayIconOptions: { bars: "막대", percent: "남은 % 숫자", icon: "아이콘만" },
+    configDirs: {
+      title: "에이전트 폴더",
+      claude: "Claude Code (CLAUDE_CONFIG_DIR)",
+      codex: "Codex (CODEX_HOME)",
+      hint: "Finder로 연 앱은 터미널의 환경 변수를 못 받아요. 기본 위치가 아니면 여기에 폴더를 적어 주세요. 비우면 환경 변수, 없으면 기본 위치를 씁니다.",
+    },
     trayIconHint: "숫자는 가장 적게 남은 에이전트 하나를 보입니다.",
     autostart: "로그인 시 시작",
     autostartPathHint: "경로가 저장돼요. 옮기면 자동 시작이 끊겨요.",

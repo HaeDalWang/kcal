@@ -22,6 +22,8 @@ describe("TuningForm platform fields", () => {
             reason: null,
             language: "auto",
             resolvedLanguage: "ko",
+            claudeConfigDir: "",
+            codexHome: "",
           }}
           isSaving={false}
           onSave={async () => {}}
@@ -51,6 +53,8 @@ it("saves protected folders as an array alongside numeric session tuning", async
         reason: null,
         language: "ko",
         resolvedLanguage: "ko",
+        claudeConfigDir: "",
+        codexHome: "",
       }}
       isSaving={false}
       onSave={onSave}
