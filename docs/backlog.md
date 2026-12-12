@@ -16,7 +16,6 @@
 
 - [ ] Keychain: "허용"만 누르면 다시 묻는지 모름. "항상 허용"은 `/usr/bin/security`에 영구 허용이라 README에 설명이 필요할 수 있음. 허용 창에 kcal이 아니라 `security`가 뜰 수 있음(추정). 허용 창 실기는 미확인(dev 빌드에서는 뜨지 않았고 release 서명 빌드는 미확인). 2026-11-20 동료 Mac v0.1.2 설치본에서 허용 창이 뜨지 않았다(사람 보고). Claude Code가 항목을 `security add-generic-password`로 만든다(claude 바이너리, 확인됨) → 같은 `/usr/bin/security`로 읽는 kcal은 묻지 않는 것으로 추정. 다른 앱이 만든 항목이면 뜰 수 있음(추정).
   - 외부 근거(사용자 요구 조사, 2026-11-19): 인접 메뉴바 앱에서 가장 많이 혼난 지점이다. CodexBar#340 "Always Allow인데 몇 시간마다 다시 묻는다"(👍36, 댓글 32). 실기 확인을 앞당긴다.
-- [ ] 메뉴 막대가 꽉 차면 아이콘이 안 보인다(README에 안내). 노치에 가려지는지는 추정.
 - [ ] Codex 빠른 모드 카드(`D-codex-fast-mode`, `311af5b`, 미릴리스 — v0.1.4에 들어감): 실제 앱에서 본 적 없음(이 Mac `service_tier = "default"`, 미리보기 합성 카드로만 확인). 추천은 Standard(사용자 결정 2026-11-21)라 일부러 빠른 모드를 쓰는 사람은 카드를 숨길 수 없고 알림 점이 남는다 — 불만이 나오면 "그대로 두기" 숨김을 붙인다. Ultrafast(`service_tier` 값이 문서에 없음)·프로젝트 `.codex/config.toml`·profile 층은 안 본다. 배수 표는 2026-11-21 pricing 문서 값이라 문서가 바뀌면 사실표와 함께 다시 본다.
 - [ ] CLAUDE.md 줄이기(0018 작업 A): Opus 없는 플랜의 오류 모양은 모름. Windows 실행 미확인.
 - [ ] `paths` 없는 rules 옮기기(0018 작업 B): 실제 Claude 실행 1회 통과(2026-11-22, 5.3초, 모르는 키 0): 응답 방식 규칙 → 유지, `src/components` 규칙 → `paths`, 릴리스 절차 → 스킬 `cut-release`. 세 제안 모두 내용에 맞았다. 표본 1회라 다른 규칙 모양에서의 품질은 모름. 실제 실행 테스트는 한도 문을 거치지 않으니 남은 한도를 먼저 보고 돌린다: `cd src-tauri && cargo test --lib real_claude_proposes_where_rules_belong -- --ignored --nocapture`. 약점: 스킬로 옮기기 되돌리기 중 SKILL.md 지우기만 실패하면 기록 줄 없이 두 파일이 남고(뒤 되돌리기는 거절하고 수동 명령을 안내), 규칙이 심볼릭 링크면 링크가 끊긴다.
@@ -27,25 +26,19 @@
 ## 결정이 필요한 것
 
 - (2026-11-28 범위 결정 4건은 0003에 기록)
-- [ ] **자동 업데이트 남은 것(0032, 2026-12-08 결정).** 사람이 할 일: ① 동료에게 정정(v0.1.5·v0.1.6에는 updater가 없어 설치 명령을 한 번 다시 실행). (② 2026-12-08 됨: GitHub secret 두 개 등록, 키 파일은 이 Mac + iCloud Drive `kcal-updater-backup`, 비밀번호는 이 Mac + 암호 앱 `kcal updater signing key`.) ③ 미서명 macOS 교체 실기는 updater가 든 첫 릴리스 다음 버전에서 1회(결정 2026-12-08). 그 전까지 기본값은 수동.
+- [ ] **자동 업데이트 기본값(0032).** 지금 수동. 미서명 macOS 교체가 처음 설치한 다른 Mac에서도 되면(위 "진행 중") 자동으로 바꿀지 다시 본다. (서명 키: 이 Mac + iCloud Drive `kcal-updater-backup`, 비밀번호는 이 Mac + 암호 앱 `kcal updater signing key`.)
 
-## 사용자 피드백 (2026-12-01 동료, v0.1.5)
+## 환율 정확도 (데이터 양은 충분, 2026-12-12 재측정)
 
-- [ ] 진단하기 0개 이유 표시는 됨(2026-12-02, '점검 N개 모두 통과' / '기록이 모자라 M개는 판정 못 함'). 남은 것: 동료 화면에서 어느 쪽인지 확인. 점검 개수(Claude 9·Codex 4·Kiro 2)가 `coach/checks/summary.rs`에 하드코딩이라 점검을 더하면 같이 고쳐야 한다.
-- 단일 에이전트 링 모델별 조각: 됨(2026-12-02, 0015). Kiro는 모델 기록이 없어 단색 그대로.
-- 메뉴바 % 표기 선택: 이미 있음(설정 "메뉴바 아이콘" → "남은 % 숫자", `3e8ea82`, v0.1.6부터). 동료는 v0.1.5라 안 보였다 → 업데이트 안내로 해결. 위 자동 업데이트와 같은 원인.
-- 좋았던 점(유지): 어떤 스킬을 쓰는지 구분해서 보고, 대략 어떻게 쓰는지 알 수 있는 것.
+재측정 명령: `cargo test --lib -- --ignored --nocapture codex_parity_on_real_rollouts claude_parity_on_real_logs`.
 
-## 데이터가 쌓여야 하는 것
-
-- [ ] Claude 환율: 2026-11-21 최근 `advanced.claudeRateDays`일(기본 7일, 3~90일) 창만 회귀하도록 변경(0006). 11-17 플랜 업그레이드 전후 혼합을 줄인다. 플랜·한도 변경 후 N일 동안 다시 모으며, 신뢰도가 안정되는지 재확인한다.
-- [ ] 2026-11-28 재측정(실제 기록, `cargo test --lib -- --ignored --nocapture codex_parity_on_real_rollouts claude_parity_on_real_logs`, exit 0):
-  - Claude: 창 89개 중 21개 사용, 검증 R² 0.714 → Estimated, 1%p ≈ 비캐시 입력 990K·출력 14.4K.
-  - Codex: 처음엔 창 149개·R² −0.44(Unreliable). 원인 확인됨: 8월 옛 rollout은 주간 한도가 `primary`(`window_minutes` 10080)에 있어 5시간 회귀에 섞였다. 창 길이로 고르게 고침(`fix/codex-rate-unreliable` `e11058a`) → 창 143개·R² 0.636(RangeOnly, 1%p 단일값은 아직 안 냄). 월별 R² 9월 −0.33 / 10월 0.73 / 11월 0.97이라 남은 오차는 9월 데이터 쪽(원인 모름, 플랜·모델 변화 추정). 최근 N일 창만 쓰는 방식(Claude `claudeRateDays`처럼)은 제안만 해 둠. 다시 잴 때 비교 기준은 이 값.
-- [ ] 3층: Claude %p(5시간 창 20개 이상 쌓인 뒤), 항목 단위 A/B 검증.
+- [ ] Claude 환율이 나빠졌다: 창 135개 중 최근 `claudeRateDays`(7일) 23개 사용(11-28은 89개 중 21개). 검증 R² 0.714 → 0.394, 상태 Estimated → RangeOnly(1%p 단일값 안 냄). cache_read 계수 0. 양이 모자란 게 아니라 더 기다려도 나아진다는 근거가 없다. 원인 모름(후보: 11-28 이후 플랜·모델·캐시 비중 변화, 추정). 확인 = 창별 잔차를 날짜·모델별로 나눠 본다.
+- [ ] Codex: 이 Mac에 `~/.codex`가 없어(2026-12-12 확인) 재측정 불가, 패리티 테스트가 `fit` None으로 panic한다. 11-28 기준값: 창 143개·R² 0.636(RangeOnly), 월별 9월 −0.33 / 10월 0.73 / 11월 0.97. Codex를 쓰는 기기에서 다시 잰다.
+- [ ] 3층(Claude %p, 항목 단위 A/B): 조건(5시간 창 20개 이상)은 채웠다(23개). 기준인 Claude 환율이 RangeOnly라 위 원인부터.
 
 ## 알려진 한계 (고칠 계획 없음, 바뀌면 다시 본다)
 
+- 진단하기 점검 개수(Claude 9·Codex 4·Kiro 2)가 `coach/checks/summary.rs` 46줄에 하드코딩이다. 점검을 더하거나 빼면 같이 고친다.
 - 프론트 번들(2026-11-18, 확인됨): JS 한 파일 482KB(gzip 150KB), 런타임 의존성 7개, 차트 라이브러리 없음. 두 창이 같은 진입점이라 팝오버도 대시보드 코드를 읽는다. 대시보드를 `lazy`로 나누면 팝오버 파싱이 줄지만 이득은 몇 ms로 추정(측정 안 함)이고 대시보드 첫 열기에 빈 화면 위험이 있어 하지 않았다. 확인 = release 앱 시작에서 팝오버 웹뷰 로드 시간을 재고 나눈 뒤와 비교. 닫음(2026-11-21 결정): 이득 대비 첫 화면 빈 위험.
 
 - 시작 컨텍스트의 바이트 ÷ 4 추정 오차(도구 +26%, 메모리 −39%). Codex는 kcal 작업 공간 %가 없다.
@@ -81,13 +74,14 @@
 - [ ] Claude MCP 안내 `Read-Host | claude mcp add-json … -`(`d90e152`) 실기: 짧은 JSON과 1,100바이트 넘는 JSON 각각 추가·`get`·삭제. Windows PowerShell 5.1 `Read-Host` 줄 길이 한계는 모름.
 - [ ] **claude.ai 커넥터 `! Needs authentication`(2026-11-27, Windows, Claude Code 2.1.332).** 로컬 `plugin:` 줄에서 `⚠` 대신 `!`가 나왔다(확인됨). `coach/connectors.rs` `parse`가 `!`도 인증 필요로 읽게 고쳤다(2026-11-27, 단위 테스트). 다른 모르는 상태(예: `- Not configured`, claude.ai 줄에서 나오는지는 모름)는 지금처럼 결과 전체를 버린다(0031 "엄격히"). 남은 확인: 커넥터 하나를 인증 해제한 뒤 `claude mcp list`에서 claude.ai 줄도 `!`인지, kcal에 커넥터 행이 남는지.
 - [ ] **팝오버가 화면 아래로 잘린다(2026-11-27, Windows, 사용자 보고 + dev 앱 재현, 1920×1080·125%).** 열 때 개요 높이로 top이 잡히고(top 338, bottom 809, 쓸 수 있는 높이 816, 논리 px) 열린 채 Claude 탭(668)·세션 펼침(740)으로 자라면 bottom이 1007·1078로 나갔다(확인됨, MCP 측정). 2026-11-27 고침: `tray.rs` `resize`가 Windows에서 높이를 바꾼 뒤 다시 놓는다(작업 영역 위에 붙어 있으면 top, 아니면 bottom 고정, 작업 영역 안으로 자름, `refit_top` 단위 테스트). macOS로는 Windows 경로를 컴파일하지 못해(교차 빌드에 `llvm-rc` 없음) CI가 첫 컴파일 확인이다. 2026-11-27 `8deb5e7` Windows 실제 앱 확인: 탭 바꾸기·세션 펼치고 접기에서 bottom이 작업 영역 끝(816)에 고정되고 접으면 줄어든다. **새로 남음: 높이가 바뀔 때마다 폭이 약 14px씩 커져 오른쪽 화면 밖으로 나간다**(`resize`가 outer 폭을 읽어 inner로 씀, 0.1.0부터, `docs/platform/windows-log.md` 2026-11-27). 2026-11-27 고침: 폭을 `inner_size()`로 읽는다. 남은 확인: Windows 실제 앱에서 높이를 여러 번 바꿔도 폭 310 유지. x는 작업 영역 안으로 자르지 않는다(폭이 안 자라면 넘칠 일 없음, 추정). 내용이 작업 영역보다 높으면 아래가 잘린다(`ponytail:`).
+- [ ] `kcal status`(0036): Windows 콘솔에 출력이 붙는가, 설정에 보이는 PowerShell 명령(`& "…\kcal.exe" status`)이 공백 경로에서 도는가, 기본 설치 경로(`%LOCALAPPDATA%\kcal\kcal.exe` 추정).
+- [ ] 설정 폴더 재지정(`CLAUDE_CONFIG_DIR`·`CODEX_HOME` 칸): Windows 경로(`C:\…`)를 넣고 한도·기록이 새 폴더로 읽히는가.
 - [ ] **Windows 클론에서 `.claude/skills` 심볼릭 링크가 17바이트 텍스트 파일이 된다(2026-11-27, 확인됨).** `core.symlinks=false`(Git for Windows 기본)라 내용이 `../.agents/skills`인 일반 파일로 체크아웃된다. 그래서 이 기기의 Claude Code 세션에 `tauri-*` 프로젝트 스킬이 안 뜬다(`.kiro/skills`도 같은 구조라 같을 것, 추정). 고치는 방향: README에 `git clone -c core.symlinks=true`(개발자 모드·관리자 권한 필요)를 안내하거나 링크 대신 다른 방식을 쓴다. 2026-11-27 CONTRIBUTING "Setup"에 `git clone -c core.symlinks=true`를 적었다. 이미 받은 클론은 다시 받거나 `git config core.symlinks true` 뒤 `git checkout -- .claude/skills .kiro/skills`(추정).
 
 ## 나중에
 
 - **Antigravity 2차(0033, 1차 = 한도만 끝, 2026-12-12).** 남은 것:
-  - 대시보드(사용자 요청, 2026-12-12): Antigravity 탭에 일별 링·시간대 그래프·세션 목록을 붙이고 `records` 기능(`src/lib/agents.ts`)을 켠다. 지금은 `features`가 비어 탭에 한도만 나온다(확인됨). 원천은 `~/.gemini/antigravity-cli/conversation_summaries.db`(SQLite, WAL) `conversation_summaries`(id·step_count·last_modified_time·last_user_input_time·workspace_uris·status 평문, 확인됨). 세션 수·시간대 요청 수부터. WAL이라 읽기 전용 열기가 실패했다(확인됨): 복사본을 읽거나 WAL 모드로 연다.
-  - 링 기준: 토큰 해독(아래) 전에는 링을 무엇으로 채울지 정해야 한다. 후보 ① 요청 수(step_count) ② 한도 사용률 변화. ②를 쓰려면 `limit-history.jsonl`에 Antigravity를 쌓아야 한다(지금은 Claude만 쌓인다, 확인됨). 결정이 필요하면 결정 기록.
+  - 세션 목록(일별 링·시간대 그래프·시작 컨텍스트는 0034로 됨, 2026-12-12).
   - 점검(사용자 요청, 2026-12-12): `checks` 기능 대상에 넣는다. Antigravity 설정·컨텍스트 파일(`~/.gemini/` 아래 규칙·MCP 등)이 무엇이고 어디 있는지부터 조사(모름). 지금 metrics·context·health는 Antigravity를 건너뛴다(확인됨).
   - 토큰: `conversations/<id>.db`의 `gen_metadata.data`는 protobuf(스키마 비공개). 필드 1.4.x가 토큰 수로 보이나 추정이다. 해독 전에는 쓰지 않는다.
   - Windows: `agy` 설치 위치를 모른다(PATH 탐색 + `%LOCALAPPDATA%\Programs\agy` 추측). Windows 실측과 "로그인 안 됨" 때 `agy usage --json`의 실제 출력·종료 코드 확인(지금은 일반 실패 안내).
@@ -95,7 +89,6 @@
   - 메뉴바 막대·낮음 알림에 Antigravity 기본 창이 다른 에이전트와 같은 규칙으로 들어가는지 dev 앱 라이트·다크 확인(이번에는 dev 앱을 띄우지 않았다).
 - 6층 정기 검진 2차: 주 1회 검진·알림(notification plugin·capability 결정 기록 필요). 1차(대시보드 처방 효과)는 0016.
 - 3b 폴더 선택 측정: 사용자가 폴더를 고르면 그 폴더 기준으로 측정(dialog plugin + capability → 결정 기록).
-- `CLAUDE_CONFIG_DIR`·`CODEX_HOME` 재지정 읽기(사용자 요구 조사, 2026-11-19). 0005 "옮기지 않은 것"에서 "요청이 있을 때"로 미룬 것이다. 외부 요청 근거: CodexBar#81 여러 계정(👍28, 댓글 32), openai/codex#4432(👍134, open). 인접 도구 8곳 넘게 같은 요청이 반복된다(조사 보고, 개별 대조는 안 함). kcal 사용자 요청은 아직 없다. 하게 되면 0005를 고치는 결정 기록이 필요하다. README에 "지원 안 함"을 적었다(2026-11-21). 하게 되면 Finder에서 연 앱은 셸 환경 변수를 못 물려받으므로 설정 칸에 경로를 넣는 방식(추정, 확인 = release 앱에서 `std::env::var` 값 로그).
 - 대시보드 달력·목표 달성 일수(0015 다음).
 - (행 %의 분모는 `f937dcc`에서 툴팁·단위 줄로 드러냄) 시작 컨텍스트 누적 막대, 데모 데이터 스위치(에이전트 아이콘은 회사 마크로 해결, 0025). 메뉴바 링 + 숫자 아이콘은 0012와 충돌해 버림(2026-11-21).
 - **카탈로그 — 잊지 않게 보관, 필요할 때 꺼내 쓰고 다 쓰면 치우기.** 초안, 범위 안 정함.
@@ -111,12 +104,9 @@
   - 정할 것: kcal에 평가 기능을 넣을지. 넣는다면 "이미 있는 점검은 다시 만들지 않고 안내만" 원칙에 따라 `/insights`가 하는 부분은 안내로 두고 빠진 부분만 만든다. 0017 틀(유형·카드)에 맞는 칸이 있는지 먼저 본다.
   - 참고: 다중 에이전트판 [awesome-skills/insights](https://github.com/awesome-skills/insights).
 
-- Linux 지원(요청 1명). OS별 경로·인증 읽기는 Rust 한 모듈에 모아 둔다.
-- Claude Code statusLine 출력 모드(같은 실행 파일 인자) — 필요해지면 결정.
-- 저장소 소셜 프리뷰 이미지(1280×640) 업로드와 GitHub topics 설정(macos, menu-bar, claude-code, codex, kiro, tauri). 저장소 설정에서 관리자가 한다.
+- Linux 2차: 릴리스 산출물(AppImage·deb)·자동 업데이트(1차 0037, 2026-12-12). 1차 컴파일은 PR CI `linux-check`가 첫 확인이다(모름).
 
-- **Claude Code 2.1.307~332 신기능·11/27 vault 자료에서 나온 후보** (2026-11-27 정리, 추천 순서 2→3) 2. ~~로그인 만료 임박 표시, 한도 조회 401의 원인 안내~~ 2026-11-28 됨: credentials `refreshTokenExpiresAt`으로 판정, 팝오버 경고(tuning `loginWarnDays`, 0004). 401 원인이 만료인지는 추정, 확인 = 만료 직전 401 로그 대조. 3. ~~시작 컨텍스트에 MCP 서버 스킬(`server:skill`, 2.1.332)도 세기~~ 2026-11-28 됨: 서버 항목 `<server> (스킬 N개)`로 묶음(0005). 버전 고정 안 된 서버 표시는 위 범위 결정(카탈로그)으로 옮김. 실제 컨텍스트 크기와 맞는지는 모름(확인 = 새 세션 `/context` 비교).
-  - ~~안내만: `/status`·`claude doctor`~~ 2026-11-30 됨: 진단하기 Claude 칸 아래 한 줄(0017 "범위").
+- **Claude Code 2.1.307~332 신기능·11/27 vault 자료에서 나온 후보** (2026-11-27 정리. 로그인 만료 표시·MCP 서버 스킬 세기·`/status` 안내는 끝나 지움)
   - 뺀 것(2026-11-30): `CLAUDE_CODE_DISABLE_AGENT_PROGRESS_SUMMARIES` 카드. 진행 요약 요청이 로컬 기록에 안 남아(최근 7일 subagent 기록의 `querySource`에 없음, 확인됨) 개인 기준 비용을 못 보이고, 끄면 진행 표시를 잃는다(0017 "잃는 것 없는 것" 아님). 요약 요청이 기록에 남게 되면 다시 본다.
   - Code Mode(2.1.323) 켬 여부를 측정 조건으로 표시. 11/19 1회 A/B에서 켬 +19%(추정, 표본 1).
   - 카탈로그·프로젝트 단위: 플러그인 `engines`(2.1.323)·`optionalDependencies`(2.1.331)로 "이 Claude Code 버전에서 동작하나" 판정.
