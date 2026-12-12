@@ -183,16 +183,24 @@ pub fn set_status_command<R: Runtime>(
     Ok(next)
 }
 
-/// 설정 화면에 보일 전체 명령. 공백이 있는 경로는 따옴표로 감싼다. 한 줄에 `status`까지 붙여 그대로 복사해 쓴다.
+/// 설정 화면에 보일 전체 명령. 한 줄에 `status`까지 붙여 그대로 복사해 쓴다.
 #[tauri::command]
 pub fn get_status_command_line() -> Result<String, AppError> {
     let exe = std::env::current_exe().map_err(|_| AppError::Internal)?;
-    let exe = exe.display().to_string();
-    Ok(if exe.contains(char::is_whitespace) {
-        format!("\"{exe}\" status")
+    Ok(command_line(&exe.display().to_string(), cfg!(windows)))
+}
+
+/// 공백이 있는 경로는 따옴표로 감싼다. Windows는 기본 셸인 PowerShell이 따옴표로 시작한 줄 뒤의 인자를
+/// 문법 오류로 보므로 호출 연산자 `&`를 붙인다(cmd·Git Bash에서는 `& `를 빼야 한다, README).
+fn command_line(exe: &str, is_windows: bool) -> String {
+    if !exe.contains(char::is_whitespace) {
+        return format!("{exe} status");
+    }
+    if is_windows {
+        format!("& \"{exe}\" status")
     } else {
-        format!("{exe} status")
-    })
+        format!("\"{exe}\" status")
+    }
 }
 
 /// 앱이 Tauri 없이 알아야 하는 경로 둘: (설정 폴더, 데이터 폴더). Tauri `app_config_dir`·`app_data_dir`와 같은 규칙이다
@@ -416,6 +424,20 @@ fn attach_parent_console() {}
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn command_line_quotes_spaced_paths_and_adds_call_operator_on_windows() {
+        assert_eq!(command_line("/a/kcal", false), "/a/kcal status");
+        assert_eq!(command_line("/a b/kcal", false), "\"/a b/kcal\" status");
+        assert_eq!(
+            command_line(r"C:\Users\Jane Doe\kcal.exe", true),
+            r#"& "C:\Users\Jane Doe\kcal.exe" status"#
+        );
+        assert_eq!(
+            command_line(r"C:\kcal\kcal.exe", true),
+            r"C:\kcal\kcal.exe status"
+        );
+    }
     use crate::usage::{Agent, Extras, LimitWindow, UsageSource, WindowId};
     use time::macros::datetime;
 
