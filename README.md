@@ -88,7 +88,7 @@ Diagnose suggests turning something off only when your last 30 days of Claude Co
 
 Turn on **Status command for agents** in Settings, then an agent can read the limits kcal last computed from a shell (no GUI starts):
 
-- macOS: `/Applications/kcal.app/Contents/MacOS/kcal status` (JSON) or `... status --line` (one line). Windows: `"%LOCALAPPDATA%\kcal\kcal.exe" status` for the default per-user install (Settings shows your exact path; if it contains a space, Settings adds PowerShell's `& ` in front, drop it in cmd or Git Bash).
+- macOS: `/Applications/kcal.app/Contents/MacOS/kcal status` (JSON) or `... status --line` (one line). Windows (PowerShell): `& "$env:LOCALAPPDATA\kcal\kcal.exe" status | Write-Output` for the default per-user install (Settings shows your exact path). Keep the `| Write-Output`: kcal.exe is a GUI app, so without a pipe PowerShell does not wait for it and the output and exit code are lost. cmd does not wait either.
 - If it is off the command prints one line and exits 2; `measuredAt` in the output shows how old a value is.
 - Claude Code statusLine: `{"statusLine": {"type": "command", "command": "/Applications/kcal.app/Contents/MacOS/kcal status --line"}}` in `~/.claude/settings.json`.
 

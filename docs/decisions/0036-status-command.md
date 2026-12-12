@@ -5,7 +5,7 @@
 - Decision: `kcal status` (JSON) and `kcal status --line` (one text line for a Claude Code statusLine) read the limits kcal last computed. Same executable, argument mode, handled before the Tauri builder so no second GUI or tray starts. Off by default; a Settings switch turns it on.
 - How: when the app recomputes limits (the existing `usage::schedule` path, no new timer) and the switch is on, it writes `status.json` under `app_data_dir()` atomically (temp file, then rename). The command only reads that file; it never calls a limit API. If the app is not running it prints the last snapshot with its `measuredAt`, and windows whose reset time has passed since are shown as 0% `estimated`.
 - Off: the command prints one guidance line and exits 2. Exit codes: 0 ok, 2 off, 3 no snapshot yet, 4 unreadable file, 64 bad argument.
-- Windows: the release build is a GUI-subsystem exe with no console, so the command attaches to the parent console (`AttachConsole`) and, if stdout is not redirected, connects it to `CONOUT$`. Declared with a three-function `extern` block against kernel32, so no new dependency. Not tested on Windows (only type-checked for `x86_64-pc-windows-msvc`).
+- Windows: the release build is a GUI-subsystem exe with no console, so the command attaches to the parent console (`AttachConsole`) and, if stdout is not redirected, connects it to `CONOUT$`. Declared with a three-function `extern` block against kernel32, so no new dependency. Tested 2026-12-12 on a Windows 11 VM: PowerShell does not wait for a GUI-subsystem exe, so a bare `& kcal.exe status` loses output and exit code; piped (`| Write-Output`) or `Start-Process -Wait` it prints and returns 0/2/64 correctly. cmd does not wait either. Settings therefore shows `& "<exe>" status | Write-Output` on Windows.
 
 - 상태: 채택
 - 날짜: 2026-12-12
@@ -28,4 +28,4 @@
 
 - 앱이 한 번도 한도를 못 받았으면 파일이 없다(종료 코드 3). 켤 때 지금 값으로 바로 한 번 쓴다.
 - 스냅샷이 오래돼도 값은 그대로 나온다. 낡음 판단은 읽는 쪽이 `measuredAt`(`--line`은 끝의 나이)으로 한다.
-- Windows 동작(부모 콘솔 연결, 리다이렉트)은 Windows에서 실행해 보지 않았다.
+- Windows: 파이프로 받는 경우는 2026-12-12 VM에서 확인했다. 대화형 콘솔에서 파이프 없이 부를 때 `AttachConsole`이 프롬프트 뒤에 글자를 찍는지, Git Bash가 기다리는지는 모름.

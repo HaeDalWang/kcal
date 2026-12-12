@@ -63,7 +63,7 @@
 
 빌드는 GitHub CI(`windows-latest`)에 둔다. 공개 저장소에서는 self-hosted runner를 붙이지 않는다(fork PR이 자체 서버에서 실행될 수 있음).
 
-- [ ] 릴리스 설치본: SmartScreen 경고 뒤 설치, 첫 실행에 트레이·첫 값이 뜨는가, 숨겨진 트레이 아이콘 고정 안내가 맞는가.
+- [ ] 릴리스 설치본: SmartScreen 경고 뒤 설치, 숨겨진 트레이 아이콘 고정 안내가 맞는가. 2026-12-12 Windows 11 VM(CI 설치본, 조용히 설치, 에이전트 없음): `%LOCALAPPDATA%\kcal\kcal.exe`에 설치되고, 트레이 아이콘이 숨긴 아이콘 칸에 뜨고, 팝오버가 화면 안에 열려 에이전트마다 "설치돼 있지 않아요"를 보였다(확인됨). 에이전트가 있는 첫 값은 모름.
 - [ ] Windows: 반영본 acrylic(다크·라이트), `rust:check` 전체 통과.
 - [ ] 경로 대소문자: 세션 `cwd`와 작업 폴더 비교는 Windows에서 대소문자를 가리지 않게 고쳤다(`fsutil::is_inside`, 2026-11-18, macOS 단위 테스트만). Claude 프로젝트 폴더 이름은 입력 경로 글자 그대로 만들지만 NTFS가 대소문자를 가리지 않아 찾을 수 있다(추정). 확인 = Windows에서 작업 폴더를 소문자 드라이브로 넣고 시작 컨텍스트·세션 수가 나오는지 본다.
 - [ ] 32px 메뉴바 막대 화면 확인, 숫자 모드의 32px 숫자 그림이 16px에서 읽히는지(`3e8ea82`).
@@ -74,7 +74,6 @@
 - [ ] Claude MCP 안내 `Read-Host | claude mcp add-json … -`(`d90e152`) 실기: 짧은 JSON과 1,100바이트 넘는 JSON 각각 추가·`get`·삭제. Windows PowerShell 5.1 `Read-Host` 줄 길이 한계는 모름.
 - [ ] **claude.ai 커넥터 `! Needs authentication`(2026-11-27, Windows, Claude Code 2.1.332).** 로컬 `plugin:` 줄에서 `⚠` 대신 `!`가 나왔다(확인됨). `coach/connectors.rs` `parse`가 `!`도 인증 필요로 읽게 고쳤다(2026-11-27, 단위 테스트). 다른 모르는 상태(예: `- Not configured`, claude.ai 줄에서 나오는지는 모름)는 지금처럼 결과 전체를 버린다(0031 "엄격히"). 남은 확인: 커넥터 하나를 인증 해제한 뒤 `claude mcp list`에서 claude.ai 줄도 `!`인지, kcal에 커넥터 행이 남는지.
 - [ ] **팝오버가 화면 아래로 잘린다(2026-11-27, Windows, 사용자 보고 + dev 앱 재현, 1920×1080·125%).** 열 때 개요 높이로 top이 잡히고(top 338, bottom 809, 쓸 수 있는 높이 816, 논리 px) 열린 채 Claude 탭(668)·세션 펼침(740)으로 자라면 bottom이 1007·1078로 나갔다(확인됨, MCP 측정). 2026-11-27 고침: `tray.rs` `resize`가 Windows에서 높이를 바꾼 뒤 다시 놓는다(작업 영역 위에 붙어 있으면 top, 아니면 bottom 고정, 작업 영역 안으로 자름, `refit_top` 단위 테스트). macOS로는 Windows 경로를 컴파일하지 못해(교차 빌드에 `llvm-rc` 없음) CI가 첫 컴파일 확인이다. 2026-11-27 `8deb5e7` Windows 실제 앱 확인: 탭 바꾸기·세션 펼치고 접기에서 bottom이 작업 영역 끝(816)에 고정되고 접으면 줄어든다. **새로 남음: 높이가 바뀔 때마다 폭이 약 14px씩 커져 오른쪽 화면 밖으로 나간다**(`resize`가 outer 폭을 읽어 inner로 씀, 0.1.0부터, `docs/platform/windows-log.md` 2026-11-27). 2026-11-27 고침: 폭을 `inner_size()`로 읽는다. 남은 확인: Windows 실제 앱에서 높이를 여러 번 바꿔도 폭 310 유지. x는 작업 영역 안으로 자르지 않는다(폭이 안 자라면 넘칠 일 없음, 추정). 내용이 작업 영역보다 높으면 아래가 잘린다(`ponytail:`).
-- [ ] `kcal status`(0036): Windows 콘솔에 출력이 붙는가, 설정에 보이는 PowerShell 명령(`& "…\kcal.exe" status`)이 공백 경로에서 도는가, 기본 설치 경로(`%LOCALAPPDATA%\kcal\kcal.exe` 추정).
 - [ ] 설정 폴더 재지정(`CLAUDE_CONFIG_DIR`·`CODEX_HOME` 칸): Windows 경로(`C:\…`)를 넣고 한도·기록이 새 폴더로 읽히는가.
 - [ ] **Windows 클론에서 `.claude/skills` 심볼릭 링크가 17바이트 텍스트 파일이 된다(2026-11-27, 확인됨).** `core.symlinks=false`(Git for Windows 기본)라 내용이 `../.agents/skills`인 일반 파일로 체크아웃된다. 그래서 이 기기의 Claude Code 세션에 `tauri-*` 프로젝트 스킬이 안 뜬다(`.kiro/skills`도 같은 구조라 같을 것, 추정). 고치는 방향: README에 `git clone -c core.symlinks=true`(개발자 모드·관리자 권한 필요)를 안내하거나 링크 대신 다른 방식을 쓴다. 2026-11-27 CONTRIBUTING "Setup"에 `git clone -c core.symlinks=true`를 적었다. 이미 받은 클론은 다시 받거나 `git config core.symlinks true` 뒤 `git checkout -- .claude/skills .kiro/skills`(추정).
 

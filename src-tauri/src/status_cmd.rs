@@ -190,16 +190,17 @@ pub fn get_status_command_line() -> Result<String, AppError> {
     Ok(command_line(&exe.display().to_string(), cfg!(windows)))
 }
 
-/// 공백이 있는 경로는 따옴표로 감싼다. Windows는 기본 셸인 PowerShell이 따옴표로 시작한 줄 뒤의 인자를
-/// 문법 오류로 보므로 호출 연산자 `&`를 붙인다(cmd·Git Bash에서는 `& `를 빼야 한다, README).
+/// 공백이 있는 경로는 따옴표로 감싼다. Windows는 PowerShell 줄을 낸다: 실행 파일이 GUI 앱이라 PowerShell은
+/// 그냥 부르면 끝나기를 기다리지 않아 출력·종료 코드가 사라진다. 파이프(`| Write-Output`)를 붙이면 기다린다.
+/// cmd도 기다리지 않는다(2026-12-12 Windows 11 VM에서 확인).
 fn command_line(exe: &str, is_windows: bool) -> String {
-    if !exe.contains(char::is_whitespace) {
-        return format!("{exe} status");
-    }
     if is_windows {
-        format!("& \"{exe}\" status")
-    } else {
+        return format!("& \"{exe}\" status | Write-Output");
+    }
+    if exe.contains(char::is_whitespace) {
         format!("\"{exe}\" status")
+    } else {
+        format!("{exe} status")
     }
 }
 
@@ -426,16 +427,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn command_line_quotes_spaced_paths_and_adds_call_operator_on_windows() {
+    fn command_line_quotes_spaced_paths_and_pipes_on_windows_so_powershell_waits() {
         assert_eq!(command_line("/a/kcal", false), "/a/kcal status");
         assert_eq!(command_line("/a b/kcal", false), "\"/a b/kcal\" status");
         assert_eq!(
             command_line(r"C:\Users\Jane Doe\kcal.exe", true),
-            r#"& "C:\Users\Jane Doe\kcal.exe" status"#
+            r#"& "C:\Users\Jane Doe\kcal.exe" status | Write-Output"#
         );
         assert_eq!(
             command_line(r"C:\kcal\kcal.exe", true),
-            r"C:\kcal\kcal.exe status"
+            r#"& "C:\kcal\kcal.exe" status | Write-Output"#
         );
     }
     use crate::usage::{Agent, Extras, LimitWindow, UsageSource, WindowId};
