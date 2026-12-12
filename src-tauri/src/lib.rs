@@ -8,10 +8,12 @@ mod i18n;
 #[cfg(test)]
 mod ipc_fixtures;
 mod metrics;
+pub mod pick_cmd;
 mod rate;
 mod sessions;
 mod settings;
 pub mod status_cmd;
+mod status_lead;
 mod tray;
 mod tuning;
 mod updater;
