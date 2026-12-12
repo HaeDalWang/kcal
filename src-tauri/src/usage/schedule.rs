@@ -201,6 +201,7 @@ pub fn start<R: Runtime>(app: AppHandle<R>, on_update: fn(&AppHandle<R>, &UsageS
                 match state.update(outcome.usage, OffsetDateTime::now_utc()) {
                     Ok(snapshot) => {
                         on_update(&app, &snapshot);
+                        crate::status_cmd::on_update(&app, &snapshot);
                         if app.emit(USAGE_UPDATED_EVENT, &snapshot).is_err() {
                             eprintln!("kcal: {USAGE_UPDATED_EVENT} event 전송 실패");
                         }

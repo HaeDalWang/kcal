@@ -19,6 +19,7 @@ function settingsWith(tuning: Tuning = DEFAULT_TUNING, enabledAgents: Agent[] = 
     resolvedLanguage: "ko",
     claudeConfigDir: "",
     codexHome: "",
+    statusCommand: false,
   } satisfies Settings;
 }
 

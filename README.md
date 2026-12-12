@@ -80,6 +80,14 @@ The Claude tab can stop old idle sessions after confirmation (macOS); unsent inp
 
 Diagnose suggests turning something off only when your last 30 days of Claude Code history, at least 10 sessions, show it was never used. With less history it says it can't tell and suggests nothing. kcal can't see how often you use a Codex or Kiro plugin or MCP server, so it never suggests turning those off; you can still turn them off yourself. Plugins used in 1–3 projects get a "Turn on only where used" option, but only after at least 3 uses in those 30 days (and the 10 sessions). Each row shows the count, the sessions it was counted from, and when and where it was last used, all counted by kcal from your Claude session logs. The 30 days, 10 sessions and 3 uses are settings.
 
+## For agents
+
+Turn on **Status command for agents** in Settings, then an agent can read the limits kcal last computed from a shell (no GUI starts):
+
+- macOS: `/Applications/kcal.app/Contents/MacOS/kcal status` (JSON) or `... status --line` (one line). Windows: `"%LOCALAPPDATA%\kcal\kcal.exe" status` for the default per-user install (Settings shows your exact path; if it contains a space, Settings adds PowerShell's `& ` in front, drop it in cmd or Git Bash).
+- If it is off the command prints one line and exits 2; `measuredAt` in the output shows how old a value is.
+- Claude Code statusLine: `{"statusLine": {"type": "command", "command": "/Applications/kcal.app/Contents/MacOS/kcal status --line"}}` in `~/.claude/settings.json`.
+
 ## Privacy and what it reads
 
 There is no telemetry, no analytics, and no kcal server. In short:

@@ -793,6 +793,10 @@ export const en: Messages = {
     trayIconHint: "Shows the agent with the least left.",
     autostart: "Start at login",
     autostartPathHint: "Path saved; moving the app breaks autostart.",
+    statusCommand: "Status command for agents",
+    statusCommandHint:
+      "When on, agents can read the current limits from a shell with the command below. The values are saved to a file each time the limits are checked.",
+    statusCommandCopy: "Copy command",
     title: "Settings",
     agents: "Agents to show",
     minOne: "Keep at least one on.",
