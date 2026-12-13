@@ -24,6 +24,11 @@
 
 ## 위험·남은 것
 
-- 실제 기기 확인 전: 30분 이상 재웠다 깨운 뒤 1분 안에 `kcal pick --from claude,kiro`가 `excluded: failure` 없이 답하는가(이슈 #2 완료 기준).
 - 깨어난 뒤 첫 조회는 최소 간격 때문에 미뤄질 수 있다. 직전 조회가 DarkWake였으면 uptime 기준으로 몇 초 전이라 최대 30초 늦다. 그 사이 네트워크가 붙을 시간이 생겨 그대로 둔다.
 - Windows·Linux: 바꾸지 않았다. Linux `CLOCK_MONOTONIC`도 suspend 동안 멈춰 같은 문제일 것으로 추정한다. Windows는 `QueryPerformanceCounter`와 대기 시간 초과가 잠자기를 어떻게 세는지 모른다. 고치려면 Windows `PowerRegisterSuspendResumeNotification`, Linux logind `PrepareForSleep`(D-Bus)이 후보다.
+
+## 실기 확인 (2026-12-13, 이 Mac, dev 앱)
+
+- 16:38 조회 뒤 뚜껑을 닫음. 그 사이 DarkWake 3번(16:39·16:49·17:04)이 있었고, 깨어난 직후 Kiro 값이 40분 전(16:38) 것이라 Kiro는 DarkWake 때 조회하지 않았다(확인됨, 다른 에이전트는 모름). 17:18:18 깨어남(`pmset` "Wake … lid") → 세 에이전트 모두 17:18:18에 조회 시작, 17:18:31 스냅샷. 17:18:45 `kcal pick --from claude,kiro` = `claude …`, 제외 없음(확인됨).
+- 깨어난 직후 네트워크가 바로 붙어 재시도 경로는 실기에서 타지 않았다(단위 테스트만).
+- 17:18:28(Kiro CLI 조회가 끝나기 전)에 부른 `pick`은 Kiro를 `excluded: stale`(40분 전 값)로 뺐다. 깨어난 뒤 약 13초 동안은 이렇게 답할 수 있다.
