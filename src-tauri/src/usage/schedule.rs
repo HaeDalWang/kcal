@@ -4,6 +4,8 @@
 //! 설정에서 끈 에이전트는 조회하지 않고, 다시 켜면 바로 1회 조회한 뒤 기존 주기로 돌아간다.
 //! 새로고침(`request_refresh`)은 타이머를 깨워 켠 에이전트를 바로 조회한다. 직전 조회가 429였던 에이전트는
 //! 늘어난 간격을 그대로 지키고, 직전 조회 뒤 tuning `refreshMinGapSecs`(기본 30초)가 안 지났으면 그때까지 미룬다.
+//! 예정 시각(`Instant`)은 macOS에서 자는 동안 멈춘다(`CLOCK_UPTIME_RAW`). 그래서 화면이 깨어나면 새로고침하고,
+//! 그 조회가 실패하면 `WAKE_RETRIES`번까지 `refreshMinGapSecs` 간격으로 다시 시도한다(결정 0039).
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
@@ -21,13 +23,67 @@ use crate::tuning::Tuning;
 
 const AGENTS: usize = Agent::ALL.len();
 
-/// 새로고침 요청 표시. 타이머가 다음에 깰 때 한 번 소비한다. 둘째 칸이 켜져 있으면 최소 간격을 건너뛴다.
+/// 깨어난 뒤 조회가 실패하면(429 제외) 기본 간격을 기다리지 않고 다시 시도하는 횟수. 조절 값이 아니라 안전 상한이다:
+/// 깨어난 직후 네트워크가 붙기까지(수십 초)를 덮으면 되고, 실패가 계속되면 기본 간격으로 돌아간다(결정 0039).
+const WAKE_RETRIES: u8 = 3;
+
+/// 새로고침 요청 표시. 타이머가 다음에 깰 때 한 번 소비한다. 둘째 칸이 켜져 있으면 최소 간격을 건너뛰고,
+/// 셋째 칸이 켜져 있으면 깨어난 뒤라 실패한 에이전트를 짧게 다시 시도한다.
 #[derive(Default)]
-pub struct RefreshRequest(AtomicBool, AtomicBool);
+pub struct RefreshRequest(AtomicBool, AtomicBool, AtomicBool);
 
 /// 사용량을 바로 다시 조회하게 한다(`refresh_all`). 결과는 기존 `usage-updated` event로 간다.
 pub fn request_refresh<R: Runtime>(app: &AppHandle<R>) {
     wake(app, false);
+}
+
+/// 화면이 깨어났을 때. `request_refresh`와 같고(429·최소 간격을 지킴), 그 조회가 실패하면 다시 시도한다.
+#[cfg(target_os = "macos")]
+fn request_wake_refresh<R: Runtime>(app: &AppHandle<R>) {
+    if let Some(request) = app.try_state::<RefreshRequest>() {
+        request.2.store(true, Ordering::SeqCst);
+    }
+    wake(app, false);
+}
+
+/// 화면이 깨어나면(`NSWorkspaceScreensDidWakeNotification`) 다시 조회한다. 자는 중 잠깐 깨는 DarkWake는 화면을
+/// 켜지 않아 이 알림이 오지 않는다(추정, 결정 0039). 화면만 꺼졌다 켜져도 오지만 최소 간격이 지켜진다.
+#[cfg(target_os = "macos")]
+fn watch_wake<R: Runtime>(app: AppHandle<R>) {
+    use block2::RcBlock;
+    use objc2_app_kit::{NSWorkspace, NSWorkspaceScreensDidWakeNotification};
+    use objc2_foundation::NSNotification;
+
+    let block =
+        RcBlock::new(move |_: std::ptr::NonNull<NSNotification>| request_wake_refresh(&app));
+    let center = NSWorkspace::sharedWorkspace().notificationCenter();
+    // SAFETY: 이름은 AppKit 상수이고 object·queue는 비운다(알림을 보낸 스레드에서 실행). 블록은 원자값을 바꾸고
+    // `Notify`를 깨우기만 하며, 잡은 `AppHandle`은 Send + Sync다.
+    let observer = unsafe {
+        center.addObserverForName_object_queue_usingBlock(
+            Some(NSWorkspaceScreensDidWakeNotification),
+            None,
+            None,
+            &block,
+        )
+    };
+    // 앱이 끝날 때까지 받는다.
+    std::mem::forget(observer);
+}
+
+/// 조회 뒤 다음 조회까지의 간격과 남은 재시도. 깨어난 뒤 실패(429 아님)면 `retry` 뒤에 다시 시도하고 횟수를 줄인다.
+/// 성공하거나 429를 받으면 재시도를 멈춘다.
+fn after_fetch(
+    delay: Duration,
+    is_failure: bool,
+    is_rate_limited: bool,
+    retries_left: u8,
+    retry: Duration,
+) -> (Duration, u8) {
+    if !is_failure || is_rate_limited || retries_left == 0 {
+        return (delay, 0);
+    }
+    (retry.min(delay), retries_left - 1)
 }
 
 /// 화면 언어가 바뀌어 이유 문구를 새 언어로 다시 만들어야 할 때. 최소 간격을 지키지 않는다:
@@ -143,6 +199,8 @@ pub fn start<R: Runtime>(app: AppHandle<R>, on_update: fn(&AppHandle<R>, &UsageS
     let ctx = Context::new(home);
     let changed = app.state::<SettingsState>().changed.clone();
     app.manage(RefreshRequest::default());
+    #[cfg(target_os = "macos")]
+    watch_wake(app.clone());
     tauri::async_runtime::spawn(async move {
         let (_, first) = current_settings(&app);
         let mut delay = Agent::ALL.map(|agent| base_interval(agent, &first));
@@ -150,9 +208,13 @@ pub fn start<R: Runtime>(app: AppHandle<R>, on_update: fn(&AppHandle<R>, &UsageS
         let mut was_enabled = [false; AGENTS];
         let mut last_fetch = [None; AGENTS];
         let mut is_rate_limited = [false; AGENTS];
+        let mut wake_retries = [0u8; AGENTS];
         loop {
             let (enabled, tuning) = current_settings(&app);
             let request = app.state::<RefreshRequest>();
+            if request.2.swap(false, Ordering::SeqCst) {
+                wake_retries = [WAKE_RETRIES; AGENTS];
+            }
             if request.0.swap(false, Ordering::SeqCst) {
                 let gap = if request.1.swap(false, Ordering::SeqCst) {
                     Duration::ZERO
@@ -195,7 +257,15 @@ pub fn start<R: Runtime>(app: AppHandle<R>, on_update: fn(&AppHandle<R>, &UsageS
                     outcome.rate_limit,
                     tuning.max_backoff(),
                 );
-                due[i] = Instant::now() + delay[i];
+                let (wait, retries_left) = after_fetch(
+                    delay[i],
+                    outcome.usage.reason_kind == Some(ReasonKind::Failure),
+                    is_rate_limited[i],
+                    wake_retries[i],
+                    tuning.refresh_min_gap(),
+                );
+                wake_retries[i] = retries_left;
+                due[i] = Instant::now() + wait;
                 crate::rate::record_claude(&app, &outcome.usage);
                 let state = app.state::<UsageState>();
                 match state.update(outcome.usage, OffsetDateTime::now_utc()) {
@@ -334,6 +404,30 @@ mod tests {
         let last = [Some(now - Duration::from_secs(1)); AGENTS];
         let got = refreshed_due(due, last, [false, true, false, false], now, Duration::ZERO);
         assert_eq!(got, [now, now + 5 * MIN, now, now]);
+    }
+
+    #[test]
+    fn retries_failure_after_wake_up_to_cap_then_returns_to_base_interval() {
+        let mut left = WAKE_RETRIES;
+        let mut waits = Vec::new();
+        for _ in 0..WAKE_RETRIES + 1 {
+            let wait;
+            (wait, left) = after_fetch(API, true, false, left, GAP);
+            waits.push(wait);
+        }
+        assert_eq!(waits, [GAP, GAP, GAP, API]);
+        assert_eq!(left, 0);
+        // 깨어난 뒤가 아니면(남은 횟수 0) 실패해도 기본 간격이다.
+        assert_eq!(after_fetch(API, true, false, 0, GAP), (API, 0));
+        // 재시도 간격이 기본 간격보다 길면 기본 간격을 넘지 않는다.
+        assert_eq!(after_fetch(API, true, false, 3, HOUR), (API, 2));
+    }
+
+    #[test]
+    fn wake_retry_stops_on_success_or_rate_limit() {
+        assert_eq!(after_fetch(API, false, false, 3, GAP), (API, 0));
+        // 429면 늘어난 간격을 그대로 지키고 다시 시도하지 않는다.
+        assert_eq!(after_fetch(HOUR, true, true, 3, GAP), (HOUR, 0));
     }
 
     #[test]

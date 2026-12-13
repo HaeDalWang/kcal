@@ -33,6 +33,12 @@ tauri-plugin-updater = "2"
 # Antigravity 기록(conversation_summaries.db, SQLite WAL)을 읽기 전용으로 읽는다(결정 0034). 순수 Rust 구현이 없어 C SQLite를 번들한다.
 rusqlite = { version = "0.44", default-features = false, features = ["bundled"] }
 
+[target.'cfg(target_os = "macos")'.dependencies]
+# 화면이 깨어나면 한도를 다시 조회한다(결정 0039). 셋 다 tauri가 이미 쓰는 버전이라 Cargo.lock에 있다.
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSWorkspace"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSNotification", "NSOperation", "NSString", "block2"] }
+block2 = "0.6"
+
 [features]
 mcp = ["dep:tauri-plugin-mcp-bridge"]
 
