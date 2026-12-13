@@ -8,7 +8,7 @@
 
 ## 진행 중
 
-- [ ] v0.1.9(2026-12-12 태그): 설정 창(0038)·`kcal status`/`pick`(0036)·설정 폴더 덮어쓰기·Antigravity 기록·Linux 1차·트레이 막대 4개 수정. release workflow 초안 → 게시. 게시 뒤 `latest.json`이 0.1.9를 주는지, v0.1.8 → v0.1.9 앱 내 Install을 확인. v0.1.8에서 남은 일: 처음 설치한 다른 Mac에서 미서명 교체가 되는지 모름.
+- [ ] v0.1.9(2026-12-12 태그): 설정 창(0038)·`kcal status`/`pick`(0036)·설정 폴더 덮어쓰기·Antigravity 기록·Linux 1차·트레이 막대 4개 수정. 2026-12-12 게시, `latest.json`이 0.1.9를 준다(확인됨). 이 Mac에서 v0.1.8 → v0.1.9 앱 내 Install 성공(사람 확인, 2026-12-12). v0.1.8에서 남은 일: 처음 설치한 다른 Mac에서 미서명 교체가 되는지 모름.
 
 - [ ] 설정을 별도 창으로(0038, 2026-12-12 사용자 결정: 시안 C 한 줄 + (i), 창 구조 = Rex 모양 별도 창, 대시보드↔설정 버튼 각 1개). 규칙은 `docs/design.md` 1-1절. 구현함(v0.1.9). 남은 일: dev 앱 실제 창 확인(라이트·다크), 조절 값 설명 33개 문구 사람 확인, Windows·Linux에서 새 창 띄우기.
 - [ ] 트레이 막대 4개(2026-12-12 발견·수정, v0.1.9): 에이전트 4개를 켜면 macOS는 4번째 막대(Antigravity)가 0줄, Windows는 2px였다(`tray/icon.rs` `render`, 높이 초과). 두께를 줄여 다 넣게 고쳤다(단위 테스트). 실제 메뉴바 확인 남음.
@@ -83,6 +83,7 @@
 
 - **Antigravity 2차(0033, 1차 = 한도만 끝, 2026-12-12).** 남은 것:
   - 세션 목록(일별 링·시간대 그래프·시작 컨텍스트는 0034로 됨, 2026-12-12).
+  - 카드가 초라해 보임(사용자 캡처, 2026-12-12): Claude·Kiro 카드와 달리 ① 오른쪽 시작 컨텍스트가 "찾은 설정 없음"뿐이라 반쪽이 빔 ② 왼쪽 아래 기록 차트(Claude 5시간 구간·Kiro 하루별 크레딧)가 없음 ③ 아래 환율 칸(1%당 토큰·질문당 크레딧)·사용 패턴이 없음. Antigravity 탭에서는 기록 594회인데 링 위에 "Antigravity 기록 없음"이 겹쳐 보이고(버그 추정), "요청(단계)" 단위가 줄바꿈된다.
   - 점검(사용자 요청, 2026-12-12): `checks` 기능 대상에 넣는다. 지금 metrics·context·health는 Antigravity를 건너뛴다(확인됨). 2026-12-12 조사(agy 1.5.30): 공식 문서상 규칙은 작업 폴더 `GEMINI.md`·`AGENTS.md`와 전역 `~/.gemini/GEMINI.md`, MCP는 전역 `~/.gemini/config/mcp_config.json`·작업 폴더 `.agents/mcp_config.json`, 플러그인 skill은 시작 때 이름·설명만 싣는다(antigravity.google/docs/cli/gcli-migration·plugins, 확인됨). 이 Mac은 규칙 파일 0·MCP 0(`mcp_config.json` 0바이트)이라 판정할 대상이 없다. 모름: 시작 때 싣는 파일 전체 목록·우선순위, 규칙 크기 예산, MCP 도구를 시작에 싣는지, 전역 skill 경로(`~/.gemini/skills/`인지 `config/skills/`인지). 후보: 규칙 파일 크기·`GEMINI.md`/`AGENTS.md` 중복(안내만). 끄기 제안은 사용 기록 출처가 없어 하지 않는다(Codex·Kiro와 같음). 다음 = 임시 폴더에 규칙 파일을 두고 `agy`로 실리는지 확인(요청이 나가므로 한도 소모).
   - 토큰: `conversations/<id>.db`의 `gen_metadata.data`는 protobuf(스키마 비공개). 필드 1.4.x가 토큰 수로 보이나 추정이다. 해독 전에는 쓰지 않는다.
   - Windows: `agy` 설치 위치를 모른다(PATH 탐색 + `%LOCALAPPDATA%\Programs\agy` 추측). Windows 실측과 "로그인 안 됨" 때 `agy usage --json`의 실제 출력·종료 코드 확인(지금은 일반 실패 안내).
