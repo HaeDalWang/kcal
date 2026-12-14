@@ -318,49 +318,51 @@ export function TuningForm({ settings, isSaving, onSave, header }: TuningFormPro
 
   return (
     <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5">
+      <div className="min-h-0 flex-1 overflow-y-auto p-5">
         {header}
-        <div id={rowDomId("tuning-protectedFolders")} className="flex scroll-mt-2 flex-col">
-          <label htmlFor="tuning-protectedFolders" className="flex flex-col gap-1 text-sm">
-            {t.sessions.protectedFolders}
-          </label>
-          <p
-            id="tuning-protectedFolders-sub"
-            data-setting-desc
-            className="mb-1 text-xs text-muted-foreground"
-          >
-            {t.sessions.protectedHint}
-          </p>
-          <textarea
-            id="tuning-protectedFolders"
-            aria-describedby="tuning-protectedFolders-sub"
-            value={protectedFolders ?? settings.tuning.sessionProtectedFolders.join("\n")}
-            onChange={(event) => setProtectedFolders(event.target.value)}
-            disabled={isSaving}
-            rows={3}
-            className="w-full resize-y rounded-md border bg-background p-2 text-xs select-text focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
-          />
-        </div>
-        {SECTIONS.map((section) => (
-          <fieldset key={section} className="flex flex-col">
-            <legend className={CAPTION_CLASS}>{t.tuning.sections[section]}</legend>
-            <div className={GROUP_CLASS}>{keysOf(section).map(renderField)}</div>
-          </fieldset>
-        ))}
-        <details
-          open={isAdvancedOpen}
-          onToggle={(event) => setIsAdvancedOpen(event.currentTarget.open)}
-          className="group/disclosure flex flex-col gap-1.5"
-        >
-          <summary className={DISCLOSURE_CLASS}>
-            <span className="flex-1">{t.tuning.advanced}</span>
-            <ChevronRight className={CHEVRON_CLASS} aria-hidden />
-          </summary>
-          <div className="flex flex-col gap-1.5 pt-1.5">
-            <p className="px-1.5 text-xs text-muted-foreground">{t.tuning.advancedNote}</p>
-            <div className={GROUP_CLASS}>{keysOf("advanced").map(renderField)}</div>
+        <div className="flex flex-col gap-4">
+          <div id={rowDomId("tuning-protectedFolders")} className="flex scroll-mt-2 flex-col">
+            <label htmlFor="tuning-protectedFolders" className="flex flex-col gap-1 text-sm">
+              {t.sessions.protectedFolders}
+            </label>
+            <p
+              id="tuning-protectedFolders-sub"
+              data-setting-desc
+              className="mb-1 text-xs text-muted-foreground"
+            >
+              {t.sessions.protectedHint}
+            </p>
+            <textarea
+              id="tuning-protectedFolders"
+              aria-describedby="tuning-protectedFolders-sub"
+              value={protectedFolders ?? settings.tuning.sessionProtectedFolders.join("\n")}
+              onChange={(event) => setProtectedFolders(event.target.value)}
+              disabled={isSaving}
+              rows={3}
+              className="w-full resize-y rounded-md border bg-background p-2 text-xs select-text focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
+            />
           </div>
-        </details>
+          {SECTIONS.map((section) => (
+            <fieldset key={section} className="flex flex-col">
+              <legend className={CAPTION_CLASS}>{t.tuning.sections[section]}</legend>
+              <div className={GROUP_CLASS}>{keysOf(section).map(renderField)}</div>
+            </fieldset>
+          ))}
+          <details
+            open={isAdvancedOpen}
+            onToggle={(event) => setIsAdvancedOpen(event.currentTarget.open)}
+            className="group/disclosure flex flex-col gap-1.5"
+          >
+            <summary className={DISCLOSURE_CLASS}>
+              <span className="flex-1">{t.tuning.advanced}</span>
+              <ChevronRight className={CHEVRON_CLASS} aria-hidden />
+            </summary>
+            <div className="flex flex-col gap-1.5 pt-1.5">
+              <p className="px-1.5 text-xs text-muted-foreground">{t.tuning.advancedNote}</p>
+              <div className={GROUP_CLASS}>{keysOf("advanced").map(renderField)}</div>
+            </div>
+          </details>
+        </div>
       </div>
       <div className="flex flex-col gap-1.5 border-t px-5 py-2">
         {formError && (
