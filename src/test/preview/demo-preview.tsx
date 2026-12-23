@@ -5,6 +5,7 @@
 // `?zoom=1.2` scales the popover (the GIF is shown smaller than 1:1 in the README).
 // `?scene=diagnose` is the launch video: the Checks tab's Diagnose switches answer from demo-diagnose.ts
 // (turn a plugin off, review the line and backup, apply, undo), and clicks show a short ring.
+// `?dash=560` narrows the dashboard window (the recorder uses it so cropped text stays readable).
 // Not part of the app bundle: index.html does not reference it, like popover.html and dashboard.html.
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import { StrictMode, useEffect, useState } from "react";
@@ -14,7 +15,9 @@ import { App } from "@/App";
 import { Dashboard } from "@/components/dashboard";
 import { followSystemTheme } from "@/lib/theme";
 import { diagnoseBackend } from "@/test/preview/demo-diagnose";
+import { installCursor } from "@/test/preview/demo-cursor";
 import { demoFixtures } from "@/test/preview/demo-fixtures";
+import { optimizeBackend } from "@/test/preview/demo-optimize";
 import { tourBackend, tourFixtures } from "@/test/preview/demo-tour";
 import "@/index.css";
 
@@ -22,18 +25,20 @@ const OPEN_DASHBOARD = "demo:open-dashboard";
 const params = new URLSearchParams(location.search);
 const zoom = Number(params.get("zoom") ?? "1");
 const SCENE_H = 860;
+const dashWidth = Number(params.get("dash") ?? "900");
 const isTourScene = params.get("scene") === "tour";
 // The tour reuses the Diagnose backend (apply and Undo) and adds Kiro, sessions and Checks data.
 const isDiagnoseScene = params.get("scene") === "diagnose" || isTourScene;
 const diagnose = isDiagnoseScene ? diagnoseBackend() : null;
 const tour = isTourScene ? tourBackend() : null;
+const optimize = isTourScene ? optimizeBackend() : null;
 const now = Date.now();
 const data = isTourScene ? tourFixtures(now) : demoFixtures(now);
 
 mockWindows("popover", "dashboard");
 mockIPC(
   (cmd, args) => {
-    const handled = tour?.(cmd, args) ?? diagnose?.(cmd, args);
+    const handled = optimize?.(cmd, args) ?? tour?.(cmd, args) ?? diagnose?.(cmd, args);
     if (handled !== undefined) return handled;
     switch (cmd) {
       case "get_settings":
@@ -151,7 +156,7 @@ function Scene() {
       {isDashboardOpen && (
         <div
           data-demo="dashboard"
-          style={{ width: 900, height: 780 }}
+          style={{ width: dashWidth, height: 780 }}
           className="demo-window-in absolute top-[44px] left-[50px] flex flex-col overflow-hidden rounded-[12px] bg-background shadow-2xl ring-1 ring-white/15"
         >
           <div className="flex h-[28px] shrink-0 items-center gap-2 border-b bg-card px-3">
@@ -168,17 +173,8 @@ function Scene() {
   );
 }
 
-/** A macOS-style arrow that glides to a point before a click. Preview-only DOM; page pointer events ignore it.
- * The recording script calls `window.demoCursor.to(x, y)` (CSS transition), waits, then clicks. */
-function installCursor() {
-  const arrow = document.createElement("div");
-  arrow.id = "demo-cursor";
-  arrow.innerHTML =
-    '<svg width="22" height="30" viewBox="0 0 22 30"><path d="M2 1.5v22.2l5.6-5.2 3.6 8.2 3.6-1.6-3.6-8h8z" fill="#000" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg>';
-  document.body.append(arrow);
-  const move = (x: number, y: number) => {
-    arrow.style.transform = `translate(${x}px, ${y}px)`;
-  };
+/** Keeps the confirm dialog inside the popover (tour scene only). */
+function placeDialogs() {
   // The confirm dialog portals to <body>; centre it (and its dimmer) on the popover, not the whole scene.
   const placement = document.createElement("style");
   placement.textContent =
@@ -198,10 +194,6 @@ function installCursor() {
   };
   syncPopoverBox();
   new MutationObserver(syncPopoverBox).observe(document.body, { childList: true, subtree: true });
-  move(560, 430);
-  Object.assign(window, { demoCursor: { to: move } });
-  document.addEventListener("pointerdown", () => arrow.classList.add("is-down"), true);
-  document.addEventListener("pointerup", () => arrow.classList.remove("is-down"), true);
 }
 
 followSystemTheme();
@@ -211,9 +203,6 @@ style.textContent =
   ".demo-window-in{animation:demo-window-in .18s ease-out}" +
   "html,body{background:#141a2b!important}" +
   "@keyframes demo-ring{from{opacity:.9;transform:translate(-50%,-50%) scale(.4)}to{opacity:0;transform:translate(-50%,-50%) scale(1.6)}}" +
-  "#demo-cursor{position:fixed;left:0;top:0;z-index:10000;pointer-events:none;transition:transform .45s cubic-bezier(.45,.05,.25,1);filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}" +
-  "#demo-cursor svg{display:block;transform-origin:2px 2px;transition:transform .08s}" +
-  "#demo-cursor.is-down svg{transform:scale(.85)}" +
   ".demo-ring{position:fixed;z-index:9999;width:36px;height:36px;border-radius:9999px;border:3px solid #fff;pointer-events:none;animation:demo-ring .7s ease-out forwards}";
 document.head.append(style);
 if (isDiagnoseScene) {
@@ -231,7 +220,10 @@ if (isDiagnoseScene) {
     true,
   );
 }
-if (isTourScene) installCursor();
+if (isTourScene) {
+  installCursor();
+  placeDialogs();
+}
 const root = document.getElementById("root");
 if (!root) throw new Error("#root element is missing.");
 createRoot(root).render(
