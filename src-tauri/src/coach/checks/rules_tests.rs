@@ -372,7 +372,7 @@ mod fake_cli {
             dir: f.data.path().join(super::super::super::handoff::DIR_NAME),
             timeout: Duration::from_secs(60),
         };
-        tauri::async_runtime::block_on(ask(state, f.target(), Some(64.0), 20, spec))
+        tauri::async_runtime::block_on(ask(state, f.target(), Some(64.0), 20, spec, &mut |_| {}))
     }
 }
 
@@ -513,14 +513,16 @@ fn rules_handoff_reuses_task_a_error_kinds() {
         dir: f.data.path().join("x"),
         timeout: Duration::from_secs(60),
     };
-    let missing = tauri::async_runtime::block_on(ask(&state, f.target(), Some(64.0), 20, spec));
+    let missing =
+        tauri::async_runtime::block_on(ask(&state, f.target(), Some(64.0), 20, spec, &mut |_| {}));
     assert_eq!(missing, Err(HandoffError::CliMissing));
     let spec = RunSpec {
         cli: None,
         dir: f.data.path().join("x"),
         timeout: Duration::from_secs(60),
     };
-    let low = tauri::async_runtime::block_on(ask(&state, f.target(), Some(5.0), 20, spec));
+    let low =
+        tauri::async_runtime::block_on(ask(&state, f.target(), Some(5.0), 20, spec, &mut |_| {}));
     assert_eq!(
         low,
         Err(HandoffError::LimitTooLow {
@@ -587,6 +589,7 @@ fn real_claude_proposes_where_rules_belong() {
         Some(100.0),
         0,
         spec,
+        &mut |p| println!("progress {:?} {}/{}", p.phase, p.done, p.total),
     ));
     match result {
         Ok(p) => {

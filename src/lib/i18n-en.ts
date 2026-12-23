@@ -729,14 +729,23 @@ export const en: Messages = {
       close: "Back to list",
     },
     unknownKeys: (count) => `${UNUSABLE} (it answered for ${ns(count, "unknown rule")})`,
-    rulesRunning: (minutes) =>
-      `Claude is reading the rules. This can take up to ${n(minutes, "minute")}.`,
     gateUnknown: "Your limit isn’t known yet.",
     gateLow: (min) => `Less than ${min}% of your limit is left.`,
     remainingUnknown: "Limit left now: unknown",
     remaining: (percent) => `Limit left now: ${percent}%`,
-    handoffRunning: (minutes) =>
-      `Claude is rewriting it. This can take up to ${n(minutes, "minute")}.`,
+    progress: {
+      sending: "Sending the instructions",
+      sent: "Instructions sent",
+      thinking: "Thinking",
+      thought: "Done thinking",
+      writing: "Rewriting",
+      writingRules: "Writing a suggestion for each rule",
+      chars: (done, total) => `${done} characters (original ${total})`,
+      nth: (total, done) => `${done} of ${total}`,
+      seconds: (secs) => `${secs} s`,
+      minutesSeconds: (minutes, secs) => `${minutes} min ${secs} s`,
+      elapsed: (elapsed, minutes) => `${elapsed} elapsed · can take up to ${n(minutes, "minute")}`,
+    },
     handoffError: {
       busy: "Waiting for the earlier request to Claude to finish.",
       limitUnknown: `Your limit isn’t known yet.${UNCHANGED}`,

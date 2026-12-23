@@ -12,9 +12,10 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 use time::OffsetDateTime;
 
+use super::handoff::progress::{Count, OnProgress, Watch};
 use super::handoff::{
     HandoffError, HandoffState, RunSpec, answer_language, check_limit, claude_remaining, clip,
-    execute, find_cli, handoff_dir,
+    execute, find_cli, handoff_dir, progress_emitter,
 };
 use super::models::RecentRecords;
 use super::rules_paths::{ID_PREFIX, MAX_CHARS, RuleFact, RulesScope};
@@ -433,6 +434,7 @@ pub async fn ask(
     remaining: Option<f64>,
     min_remaining: u64,
     spec: RunSpec,
+    on_progress: OnProgress<'_>,
 ) -> Result<RulesPreview, HandoffError> {
     if let Some(stored) = reusable(state, &target)? {
         return Ok(preview_of(&target, &stored));
@@ -442,7 +444,13 @@ pub async fn ask(
     };
     check_limit(remaining, min_remaining)?;
     let cli = spec.cli.clone().ok_or(HandoffError::CliMissing)?;
-    let answer: Answer = execute(&spec, &cli, &prompt(&target), SCHEMA).await?;
+    let watch = Watch {
+        id: &target.id,
+        count: Count::Rules,
+        total: target.rules.len(),
+        on_progress,
+    };
+    let answer: Answer = execute(&spec, &cli, &prompt(&target), SCHEMA, watch).await?;
     let stored = judge(&target, &answer);
     keep(state, stored.clone())?;
     Ok(preview_of(&target, &stored))
@@ -472,6 +480,7 @@ pub async fn ask_claude_rules(app: AppHandle, id: String) -> Result<RulesPreview
         remaining,
         tuning.claude_handoff_min_remaining,
         spec,
+        &mut progress_emitter(&app),
     )
     .await
 }

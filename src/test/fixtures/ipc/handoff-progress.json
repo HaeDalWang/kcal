@@ -1,0 +1,20 @@
+[
+  {
+    "done": 0,
+    "id": "B-claude-long-instructions:/synthetic/w/CLAUDE.md",
+    "phase": "sending",
+    "total": 3800
+  },
+  {
+    "done": 0,
+    "id": "B-claude-long-instructions:/synthetic/w/CLAUDE.md",
+    "phase": "thinking",
+    "total": 3800
+  },
+  {
+    "done": 1240,
+    "id": "B-claude-long-instructions:/synthetic/w/CLAUDE.md",
+    "phase": "writing",
+    "total": 3800
+  }
+]

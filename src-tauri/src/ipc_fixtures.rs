@@ -490,6 +490,25 @@ fn claude_handoff_types_match_fixture() {
     );
 }
 
+#[test]
+fn handoff_progress_matches_fixture() {
+    use crate::coach::checks::handoff::progress::{Phase, Progress};
+    let progress = |phase, done| Progress {
+        id: "B-claude-long-instructions:/synthetic/w/CLAUDE.md".into(),
+        phase,
+        done,
+        total: 3800,
+    };
+    check(
+        "handoff-progress",
+        &[
+            progress(Phase::Sending, 0),
+            progress(Phase::Thinking, 0),
+            progress(Phase::Writing, 1240),
+        ],
+    );
+}
+
 fn rule_proposal(
     key: &str,
     name: &str,

@@ -13,6 +13,7 @@ import {
 } from "@/components/checks-list";
 import { AgentIcon } from "@/components/agent-icon";
 import { ChangePanel, DonePanel, LiveStatus, usePanelFocus } from "@/components/coach-view";
+import { HandoffProgressSteps } from "@/components/handoff-progress";
 import { RulesPanel } from "@/components/rules-panel";
 import { Button } from "@/components/ui/button";
 import { AGENT_COLOR } from "@/lib/agents";
@@ -20,7 +21,6 @@ import {
   checkCopy,
   fixedEntries,
   handoffErrorText,
-  handoffRunningText,
   hiddenText,
   linesText,
   type CheckAction,
@@ -331,6 +331,7 @@ export function AgentChecks({
                 style={{ borderColor: AGENT_COLOR[check.agent] }}
               >
                 <ActivePanel
+                  id={check.id}
                   step={active.step}
                   timeoutSecs={handoff.timeoutSecs}
                   isBusy={isBusy}
@@ -413,12 +414,14 @@ function HandoffResult({ preview }: { preview: HandoffPreview }) {
 
 /** Claude가 고쳐 쓴 글 미리보기: 줄 단위 차이 + 합치거나 뺀 것 + 빠진 가져오기 경고. 적용은 Rust 보관본으로 한다. */
 function HandoffPanel({
+  id,
   preview,
   timeoutSecs,
   isBusy,
   onConfirm,
   onCancel,
 }: {
+  id: string;
   preview: HandoffPreview | null;
   timeoutSecs: number;
   isBusy: boolean;
@@ -438,9 +441,7 @@ function HandoffPanel({
       {preview ? (
         <HandoffResult preview={preview} />
       ) : (
-        <p role="status" className="text-xs text-muted-foreground">
-          {handoffRunningText(timeoutSecs)}
-        </p>
+        <HandoffProgressSteps id={id} kind="handoff" timeoutSecs={timeoutSecs} />
       )}
       {preview && (
         <div className="flex justify-end gap-1.5 pt-0.5">
@@ -457,6 +458,7 @@ function HandoffPanel({
 }
 
 function ActivePanel({
+  id,
   step,
   timeoutSecs,
   isBusy,
@@ -465,6 +467,8 @@ function ActivePanel({
   onUndo,
   onClose,
 }: {
+  /** 펼친 카드 id. */
+  id: string;
   step: Step;
   timeoutSecs: number;
   isBusy: boolean;
@@ -476,6 +480,7 @@ function ActivePanel({
   if (step.kind === "rules") {
     return (
       <RulesPanel
+        id={id}
         preview={step.preview}
         limit={step.limit}
         applied={step.applied}
@@ -489,6 +494,7 @@ function ActivePanel({
   if (step.kind === "handoff") {
     return (
       <HandoffPanel
+        id={id}
         preview={step.preview}
         timeoutSecs={timeoutSecs}
         isBusy={isBusy}

@@ -4,8 +4,9 @@
 import { TriangleAlert } from "lucide-react";
 import { Fragment } from "react";
 
+import { HandoffProgressSteps } from "@/components/handoff-progress";
 import { Button } from "@/components/ui/button";
-import { ruleRowCopy, rulesRunningText, unknownKeysText } from "@/lib/check-copy";
+import { ruleRowCopy, unknownKeysText } from "@/lib/check-copy";
 import { t } from "@/lib/i18n";
 import type { AppliedSwitch, RuleProposal, RulesPreview } from "@/lib/ipc";
 
@@ -86,6 +87,7 @@ function RuleRow({
 
 /** 결과 칸. `preview`가 null이면 아직 도는 중. `applied`는 이 칸에서 바꾼 규칙(열쇠 → 기록). */
 export function RulesPanel({
+  id,
   preview,
   limit,
   applied,
@@ -94,6 +96,8 @@ export function RulesPanel({
   onApply,
   onClose,
 }: {
+  /** 카드 id(진행 이벤트를 거른다). */
+  id: string;
   preview: RulesPreview | null;
   limit: number;
   applied: Record<string, AppliedSwitch>;
@@ -110,11 +114,7 @@ export function RulesPanel({
       className="flex flex-col gap-1.5 border-t px-5 py-2.5"
     >
       <h2 className="text-[13px] font-medium">{text.title}</h2>
-      {!preview && (
-        <p role="status" className="text-xs text-muted-foreground">
-          {rulesRunningText(timeoutSecs)}
-        </p>
-      )}
+      {!preview && <HandoffProgressSteps id={id} kind="rules" timeoutSecs={timeoutSecs} />}
       {preview && (
         <>
           <p className={MUTED}>{text.note}</p>

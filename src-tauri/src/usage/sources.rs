@@ -6,6 +6,7 @@
 use std::fs::File;
 use std::io::{BufRead, BufReader, Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
+use std::pin::Pin;
 use std::process::{Output, Stdio};
 use std::time::{Duration, SystemTime};
 
@@ -13,6 +14,7 @@ use reqwest::StatusCode;
 use reqwest::header::{AUTHORIZATION, HeaderMap, HeaderName, HeaderValue, RETRY_AFTER};
 use serde_json::Value;
 use time::OffsetDateTime;
+use tokio::io::{AsyncRead, ReadBuf};
 
 use super::parse::{self, Fail, fail, setup};
 use super::{Agent, AgentUsage, Extras, LimitWindow, ReasonKind, UsageSource, paths};
@@ -843,12 +845,7 @@ pub(crate) struct RunInput<'a> {
 }
 
 /// 타임아웃이 지나면 자식 프로세스를 죽인다(`kill_on_drop`). Windows에서는 콘솔 창을 띄우지 않는다.
-pub(crate) async fn run(
-    program: &Path,
-    args: &[&str],
-    timeout: Duration,
-    input: RunInput<'_>,
-) -> Result<Output, RunError> {
+fn command(program: &Path, args: &[&str], input: RunInput<'_>) -> tokio::process::Command {
     let mut command = tokio::process::Command::new(program);
     let stdin = input.stdin.map_or_else(Stdio::null, Stdio::from);
     command
@@ -865,11 +862,100 @@ pub(crate) async fn run(
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         command.creation_flags(CREATE_NO_WINDOW);
     }
-    match tokio::time::timeout(timeout, command.output()).await {
+    command
+}
+
+pub(crate) async fn run(
+    program: &Path,
+    args: &[&str],
+    timeout: Duration,
+    input: RunInput<'_>,
+) -> Result<Output, RunError> {
+    match tokio::time::timeout(timeout, command(program, args, input).output()).await {
         Ok(Ok(out)) => Ok(out),
         Ok(Err(_)) => Err(RunError::Spawn),
         Err(_) => Err(RunError::Timeout),
     }
+}
+
+/// 파이프에서 한 번 읽는다. tokio `io-util` 기능 없이 쓰려고 직접 poll한다.
+async fn read_some<R: AsyncRead + Unpin>(pipe: &mut R, chunk: &mut [u8]) -> std::io::Result<usize> {
+    std::future::poll_fn(|cx| {
+        let mut buf = ReadBuf::new(chunk);
+        Pin::new(&mut *pipe)
+            .poll_read(cx, &mut buf)
+            .map_ok(|()| buf.filled().len())
+    })
+    .await
+}
+
+async fn read_all<R: AsyncRead + Unpin>(mut pipe: R) -> std::io::Result<Vec<u8>> {
+    let mut all = Vec::new();
+    let mut chunk = [0; 8192];
+    loop {
+        match read_some(&mut pipe, &mut chunk).await? {
+            0 => return Ok(all),
+            n => all.extend_from_slice(&chunk[..n]),
+        }
+    }
+}
+
+/// 줄바꿈마다 `on_line`을 부른다(줄바꿈 없는 마지막 줄 포함).
+async fn read_lines<R: AsyncRead + Unpin>(
+    mut pipe: R,
+    on_line: &mut (dyn FnMut(&[u8]) + Send),
+) -> std::io::Result<()> {
+    let mut line = Vec::new();
+    let mut chunk = [0; 8192];
+    loop {
+        let n = read_some(&mut pipe, &mut chunk).await?;
+        if n == 0 {
+            break;
+        }
+        for part in chunk[..n].split_inclusive(|b| *b == b'\n') {
+            line.extend_from_slice(part);
+            if line.ends_with(b"\n") {
+                on_line(&line);
+                line.clear();
+            }
+        }
+    }
+    if !line.is_empty() {
+        on_line(&line);
+    }
+    Ok(())
+}
+
+/// `run`과 같되 stdout을 모으지 않고 줄 단위로 `on_line`에 넘긴다(돌려주는 `stdout`은 빈 값).
+/// stderr는 동시에 비운다(파이프가 차면 자식이 멈춘다).
+pub(crate) async fn run_lines(
+    program: &Path,
+    args: &[&str],
+    timeout: Duration,
+    input: RunInput<'_>,
+    on_line: &mut (dyn FnMut(&[u8]) + Send),
+) -> Result<Output, RunError> {
+    let mut command = command(program, args, input);
+    let finished = async {
+        let mut child = command.spawn().map_err(|_| RunError::Spawn)?;
+        let (Some(stdout), Some(stderr)) = (child.stdout.take(), child.stderr.take()) else {
+            return Err(RunError::Spawn);
+        };
+        let stderr = tauri::async_runtime::spawn(read_all(stderr));
+        read_lines(stdout, on_line)
+            .await
+            .map_err(|_| RunError::Spawn)?;
+        let status = child.wait().await.map_err(|_| RunError::Spawn)?;
+        let stderr = stderr.await.ok().and_then(Result::ok).unwrap_or_default();
+        Ok(Output {
+            status,
+            stdout: Vec::new(),
+            stderr,
+        })
+    };
+    tokio::time::timeout(timeout, finished)
+        .await
+        .unwrap_or(Err(RunError::Timeout))
 }
 
 #[path = "sources_codex_log.rs"]

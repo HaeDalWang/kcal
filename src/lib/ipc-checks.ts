@@ -1,6 +1,7 @@
 // 최적화 점검·Claude에게 맡기기 IPC(`ipc.ts`가 다시 내보낸다. 컴포넌트는 `@/lib/ipc`에서 가져온다).
 // 타입은 src-tauri/src/coach/checks/와 짝을 이룬다. 계약을 바꾸면 양쪽과 테스트를 같이 고친다.
 import { invoke } from "@tauri-apps/api/core";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 
 import type { Agent, AppliedSwitch } from "@/lib/ipc";
 
@@ -295,6 +296,26 @@ export function isHandoffError(value: unknown): value is HandoffError {
     value !== null &&
     HANDOFF_ERROR_KINDS.includes((value as HandoffError).kind)
   );
+}
+
+/** Rust `coach::checks::handoff::Phase`. */
+export type HandoffPhase = "sending" | "thinking" | "writing";
+
+/** Rust `coach::checks::handoff::Progress`. `done`은 안내문이면 쓴 글자 수, 규칙이면 쓰고 있는 규칙 순번. */
+export type HandoffProgress = {
+  id: string;
+  phase: HandoffPhase;
+  done: number;
+  total: number;
+};
+
+/** Rust `coach::checks::handoff::PROGRESS_EVENT`. 맡긴 실행이 도는 동안만 온다(0040). */
+export const HANDOFF_PROGRESS_EVENT = "handoff-progress";
+
+export function onHandoffProgress(
+  handler: (progress: HandoffProgress) => void,
+): Promise<UnlistenFn> {
+  return listen<HandoffProgress>(HANDOFF_PROGRESS_EVENT, (event) => handler(event.payload));
 }
 
 /** 긴 안내문 카드를 Claude에게 맡긴다(한도를 쓴다). 같은 카드·같은 원본이면 다시 실행하지 않고 보관본을 준다. 실패는 `HandoffError`. */

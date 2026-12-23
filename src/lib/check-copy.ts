@@ -411,11 +411,6 @@ export function ruleRowCopy(rule: RuleProposal, limit: number): RuleRowCopy {
 
 export const unknownKeysText = (count: number) => t.checks.unknownKeys(integer.format(count));
 
-/** 규칙 카드 실행 중 안내. */
-export function rulesRunningText(timeoutSecs: number): string {
-  return t.checks.rulesRunning(minutesOf(timeoutSecs));
-}
-
 /** 버튼을 켤 수 있나(Rust `handoff::check_limit`과 같은 판정). 꺼지면 이유를 준다. */
 export function handoffGate(
   remaining: number | null,
@@ -437,9 +432,22 @@ export function remainingText(remaining: number | null): string {
 
 const minutesOf = (secs: number) => Math.max(1, Math.round(secs / 60));
 
-/** 실행 중 안내. */
-export function handoffRunningText(timeoutSecs: number): string {
-  return t.checks.handoffRunning(minutesOf(timeoutSecs));
+/** 맡긴 동안 쓴 양. 안내문은 쓴 글자(원본 글자), 규칙은 몇 번째인지. */
+export function progressAmountText(kind: "handoff" | "rules", done: number, total: number): string {
+  const copy = t.checks.progress;
+  return kind === "rules"
+    ? copy.nth(integer.format(total), integer.format(done))
+    : copy.chars(integer.format(done), integer.format(total));
+}
+
+/** 지난 시간과 시간 초과 기준. 1분부터는 분·초로 쓴다. */
+export function progressElapsedText(elapsedSecs: number, timeoutSecs: number): string {
+  const copy = t.checks.progress;
+  const elapsed =
+    elapsedSecs < 60
+      ? copy.seconds(elapsedSecs)
+      : copy.minutesSeconds(Math.floor(elapsedSecs / 60), elapsedSecs % 60);
+  return copy.elapsed(elapsed, minutesOf(timeoutSecs));
 }
 
 /** 맡기기 실패 문구(0018 "결과 판정"). 실패하면 파일은 그대로다. */

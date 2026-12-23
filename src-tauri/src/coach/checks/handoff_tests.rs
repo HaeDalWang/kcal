@@ -408,6 +408,7 @@ mod fake_cli {
             Some(64.0),
             20,
             f.spec(Some(cli), timeout),
+            &mut |_| {},
         ))
     }
 
@@ -529,7 +530,8 @@ fn invalid_json_is_a_short_failure_without_stderr() {
 #[test]
 fn other_cli_error_reports_exit_code_and_terminal_reason_only() {
     let f = fixture("exit-2", &rules(210));
-    let response = json!({"is_error": true, "terminal_reason": "max_turns", "result": "/Users/me/secret path"});
+    let response = json!({"type": "result", "is_error": true, "terminal_reason": "max_turns",
+        "result": "/Users/me/secret path"});
     let body = format!("{}\nexit 2", respond(&f.data, &response));
     let error = ask_once(&f, &HandoffState::default(), cli(&f.data, &body), MINUTE).unwrap_err();
     assert_eq!(error, failed("exit 2, max_turns"));
@@ -551,6 +553,7 @@ fn second_ask_while_running_is_refused_as_busy() {
                 Some(64.0),
                 20,
                 f.spec(Some(path), MINUTE),
+                &mut |_| {},
             )
             .await
         })
@@ -582,6 +585,7 @@ fn same_card_and_hash_reuses_stored_result_without_running_again() {
         None,
         20,
         f.spec(Some(path), MINUTE),
+        &mut |_| {},
     ));
     assert_eq!(again, Ok(first));
     assert_eq!(read(&f.data, "runs").lines().count(), 1);
@@ -595,7 +599,14 @@ fn low_or_unknown_limit_and_missing_cli_are_refused_before_running() {
     let path = cli(&f.data, &body);
     let state = HandoffState::default();
     let run_with = |remaining, cli| {
-        tauri::async_runtime::block_on(ask(&state, f.target(), remaining, 20, f.spec(cli, MINUTE)))
+        tauri::async_runtime::block_on(ask(
+            &state,
+            f.target(),
+            remaining,
+            20,
+            f.spec(cli, MINUTE),
+            &mut |_| {},
+        ))
     };
     assert_eq!(
         run_with(Some(12.0), Some(path.clone())),
@@ -675,6 +686,7 @@ fn real_claude_rewrites_overlapping_claude_md() {
         Some(100.0),
         0,
         f.spec(Some(cli), Duration::from_secs(300)),
+        &mut |_| {},
     ));
     match result {
         Ok(p) => {

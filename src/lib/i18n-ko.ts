@@ -729,14 +729,24 @@ export const ko = {
       close: "목록으로",
     },
     unknownKeys: (count: string) => `${UNUSABLE}(모르는 규칙 ${count}개에 답했어요)`,
-    rulesRunning: (minutes: number) =>
-      `Claude가 규칙을 읽는 중이에요. 길면 ${minutes}분까지 걸려요.`,
     gateUnknown: "한도를 아직 몰라요.",
     gateLow: (min: number) => `남은 한도가 ${min}%보다 적어요.`,
     remainingUnknown: "지금 남은 한도: 모름",
     remaining: (percent: string) => `지금 남은 한도 ${percent}%`,
-    handoffRunning: (minutes: number) =>
-      `Claude가 고쳐 쓰는 중이에요. 길면 ${minutes}분까지 걸려요.`,
+    progress: {
+      sending: "안내문 보내는 중",
+      sent: "안내문 보냄",
+      thinking: "생각하는 중",
+      thought: "생각 끝",
+      writing: "고쳐 쓰는 중",
+      writingRules: "규칙마다 제안 쓰는 중",
+      chars: (done: string, total: string) => `${done}자 (원본 ${total}자)`,
+      nth: (total: string, done: string) => `${total}개 중 ${done}번째`,
+      seconds: (secs: number) => `${secs}초`,
+      minutesSeconds: (minutes: number, secs: number) => `${minutes}분 ${secs}초`,
+      elapsed: (elapsed: string, minutes: number) =>
+        `${elapsed} 지남 · 길면 ${minutes}분까지 걸려요`,
+    },
     handoffError: {
       busy: "이미 맡긴 일이 끝나기를 기다리는 중이에요.",
       limitUnknown: `한도를 아직 몰라요.${UNCHANGED}`,

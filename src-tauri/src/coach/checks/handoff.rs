@@ -10,12 +10,12 @@ use std::path::{Component, Path, PathBuf};
 use std::process::Output;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Emitter, Manager};
 use time::OffsetDateTime;
 
 use super::diff::{self, DiffLine};
@@ -31,8 +31,12 @@ use crate::context::instructions::imports_of;
 use crate::error::AppError;
 use crate::i18n::pick;
 use crate::tuning::Tuning;
-use crate::usage::sources::{RunError, RunInput, is_executable, run};
+use crate::usage::sources::{RunError, RunInput, is_executable, run_lines};
 use crate::usage::{Agent, UsageState, paths as usage_paths};
+
+#[path = "handoff_progress.rs"]
+pub mod progress;
+use progress::{Count, OnProgress, PROGRESS_EVENT, Progress, Tracker, Watch};
 
 /// 고정 모델·effort(0017 "적용 방식"). 낮은 모델로 내려 실행하지 않는다.
 pub const MODEL: &str = "claude-opus-5-5";
@@ -278,7 +282,7 @@ pub fn prompt(target: &Target) -> String {
     )
 }
 
-fn args(schema: &str) -> [&str; 13] {
+fn args(schema: &str) -> [&str; 15] {
     [
         "-p",
         "--safe-mode",
@@ -290,7 +294,9 @@ fn args(schema: &str) -> [&str; 13] {
         "",
         "--no-session-persistence",
         "--output-format",
-        "json",
+        "stream-json",
+        "--verbose",
+        "--include-partial-messages",
         "--json-schema",
         schema,
     ]
@@ -408,12 +414,19 @@ fn io_failure(error: &std::io::Error) -> HandoffError {
     ))
 }
 
+fn is_result_line(line: &[u8]) -> bool {
+    serde_json::from_slice::<Value>(line)
+        .is_ok_and(|json| json.get("type").and_then(Value::as_str) == Some("result"))
+}
+
 /// 프롬프트를 stdin 파일로 넣고, 빈 작업 폴더에서 `schema`로 한 번 실행한다. 프롬프트 파일은 끝나면 지운다.
+/// 출력(stream-json)은 진행 표시에 쓰고, 판정에는 `result` 줄만 넘긴다.
 pub(super) async fn execute<T: DeserializeOwned>(
     spec: &RunSpec,
     cli: &Path,
     prompt: &str,
     schema: &str,
+    watch: Watch<'_>,
 ) -> Result<T, HandoffError> {
     let work = spec.dir.join("work");
     std::fs::create_dir_all(&work).map_err(|e| io_failure(&e))?;
@@ -426,7 +439,27 @@ pub(super) async fn execute<T: DeserializeOwned>(
                 stdin: Some(file),
                 cwd: Some(&work),
             };
-            Ok(run(cli, &args(schema), spec.timeout, input).await)
+            let Watch {
+                id,
+                count,
+                total,
+                on_progress,
+            } = watch;
+            let (mut tracker, first) = Tracker::new(id, count, total, Instant::now());
+            on_progress(first);
+            let mut answer = Vec::new();
+            let mut on_line = |line: &[u8]| {
+                if is_result_line(line) {
+                    answer = line.to_vec();
+                } else if let Some(progress) = tracker.line(line, Instant::now()) {
+                    on_progress(progress);
+                }
+            };
+            let result = run_lines(cli, &args(schema), spec.timeout, input, &mut on_line).await;
+            Ok(result.map(|out| Output {
+                stdout: answer,
+                ..out
+            }))
         }
         Err(e) => Err(io_failure(&e)),
     };
@@ -442,6 +475,7 @@ pub async fn ask(
     remaining: Option<f64>,
     min_remaining: u64,
     spec: RunSpec,
+    on_progress: OnProgress<'_>,
 ) -> Result<HandoffPreview, HandoffError> {
     if let Some(stored) = state.stored(&target.id, &target.before_hash)? {
         return Ok(preview_of(&target.file, &stored));
@@ -451,7 +485,13 @@ pub async fn ask(
     };
     check_limit(remaining, min_remaining)?;
     let cli = spec.cli.clone().ok_or(HandoffError::CliMissing)?;
-    let rewrite = tidy(execute(&spec, &cli, &prompt(&target), SCHEMA).await?);
+    let watch = Watch {
+        id: &target.id,
+        count: Count::Text,
+        total: target.original.chars().count(),
+        on_progress,
+    };
+    let rewrite = tidy(execute(&spec, &cli, &prompt(&target), SCHEMA, watch).await?);
     let stored = Stored {
         text: final_text(&target.original, &rewrite.text),
         removed: rewrite.removed,
@@ -564,6 +604,16 @@ pub(super) fn handoff_dir(app: &AppHandle) -> Result<PathBuf, AppError> {
         .map_err(|_| AppError::Internal)
 }
 
+/// 진행 이벤트를 화면에 보낸다. 못 보내도 실행은 계속한다.
+pub(super) fn progress_emitter(app: &AppHandle) -> impl FnMut(Progress) + Send + use<> {
+    let app = app.clone();
+    move |progress| {
+        if let Err(error) = app.emit(PROGRESS_EVENT, progress) {
+            eprintln!("kcal: 진행 이벤트를 보내지 못했어요({error})");
+        }
+    }
+}
+
 /// "Claude에게 줄여 달라고 하기". 한도 검사는 화면만 믿지 않고 여기서 실행 직전에 다시 한다.
 #[tauri::command]
 pub async fn ask_claude_handoff(
@@ -589,6 +639,7 @@ pub async fn ask_claude_handoff(
         remaining,
         tuning.claude_handoff_min_remaining,
         spec,
+        &mut progress_emitter(&app),
     )
     .await
 }
@@ -624,3 +675,7 @@ pub async fn apply_claude_handoff(
 #[cfg(test)]
 #[path = "handoff_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "handoff_progress_tests.rs"]
+mod progress_tests;

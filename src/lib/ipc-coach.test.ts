@@ -14,6 +14,8 @@ import type {
   DiffLine,
   HandoffError,
   HandoffPreview,
+  HandoffPhase,
+  HandoffProgress,
   Effort,
   JsonChange,
   LineMatch,
@@ -434,6 +436,23 @@ describe("Rust IPC coach fixtures match ipc.ts types", () => {
         HandoffError["kind"]
       >,
       "HandoffError.kind",
+    );
+  });
+
+  it("handoff progress events have the keys and phases of the progress type", () => {
+    const events = fixture("handoff-progress") as HandoffProgress[];
+    const fields = {
+      id: "required",
+      phase: "required",
+      done: "required",
+      total: "required",
+    } as const;
+    events.forEach((e) => expectFields<HandoffProgress>(e, fields, "HandoffProgress"));
+    const phases: Values<HandoffPhase> = { sending: true, thinking: true, writing: true };
+    expectValues(
+      events.map((e) => e.phase),
+      phases,
+      "HandoffPhase",
     );
   });
 });
