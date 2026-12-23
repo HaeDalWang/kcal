@@ -8,7 +8,7 @@ Include what you did, what you expected, and what happened. I'll reply as soon a
 
 ## In scope
 
-- Reads and writes of local files outside what the [privacy table](README.md#privacy-and-what-it-reads) lists.
+- Reads and writes of local files outside what the [privacy table](docs/privacy.md) lists.
 - Handling of the `Claude Code-credentials` Keychain item and the Codex token (storing, logging or sending them anywhere but the usage endpoints).
 - Weakening of the webview's CSP or of the Tauri capabilities (`src-tauri/tauri.conf.json`, `src-tauri/capabilities/`).
 - The `install.sh` download and checksum steps.
