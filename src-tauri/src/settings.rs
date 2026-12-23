@@ -18,7 +18,7 @@ use crate::usage::Agent;
 pub const SETTINGS_UPDATED_EVENT: &str = "settings-updated";
 const FILE_NAME: &str = "settings.json";
 
-/// 파일 형식: `{ "enabledAgents": ["claude", "codex", "kiro"], "updateMode": "manual", "tuning": { ... }, "language": "auto", "resolvedLanguage": "en" }`.
+/// 파일 형식: `{ "enabledAgents": ["claude", "codex", "kiro"], "updateMode": "auto", "tuning": { ... }, "language": "auto", "resolvedLanguage": "en" }`.
 /// `tuning`은 없어도 되고(기본값), 필드 단위 검증은 `Tuning::from_json`이 한다. 언어 두 칸도 없어도 된다(0021).
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -50,12 +50,12 @@ pub enum TrayIcon {
     Icon,
 }
 
-/// 업데이트 방식(0032). 기본은 수동: 알림만 하고 사용자가 누를 때 설치한다. TS 짝은 `ipc.ts`의 `UpdateMode`.
+/// 업데이트 방식(0032). 기본은 자동(2026-12-23). 저장된 값을 못 읽으면 수동(고른 값을 모르니 멋대로 설치하지 않는다). TS 짝은 `ipc.ts`의 `UpdateMode`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum UpdateMode {
-    Auto,
     #[default]
+    Auto,
     Manual,
 }
 
@@ -212,15 +212,14 @@ pub(crate) fn load(path: &Path) -> Settings {
                     TrayIcon::default()
                 })
             });
-    let update_mode =
-        file.as_ref()
-            .and_then(|f| f.get("updateMode"))
-            .map_or_else(UpdateMode::default, |value| {
-                serde_json::from_value(value.clone()).unwrap_or_else(|error| {
-                    eprintln!("settings updateMode: {error}; using manual");
-                    UpdateMode::default()
-                })
-            });
+    let update_mode = match file.as_ref().map(|f| f.get("updateMode")) {
+        None => UpdateMode::Manual,
+        Some(None) => UpdateMode::default(),
+        Some(Some(value)) => serde_json::from_value(value.clone()).unwrap_or_else(|error| {
+            eprintln!("settings updateMode: {error}; using manual");
+            UpdateMode::Manual
+        }),
+    };
     let text_of = |key: &str| {
         file.as_ref()
             .and_then(|f| f.get(key))
@@ -316,6 +315,7 @@ fn broken(why: String) -> Settings {
             "{why}. 기본값(모두 표시)을 씁니다.",
             "{why}. Using the defaults (show all)."
         )),
+        update_mode: UpdateMode::Manual,
         ..Settings::default()
     }
 }
@@ -973,27 +973,27 @@ mod tests {
     }
 
     #[test]
-    fn update_mode_defaults_to_manual_round_trips_and_falls_back_on_bad_values() {
-        assert_eq!(Settings::default().update_mode, UpdateMode::Manual);
+    fn update_mode_defaults_to_auto_round_trips_and_falls_back_on_bad_values() {
+        assert_eq!(Settings::default().update_mode, UpdateMode::Auto);
         assert_eq!(serde_json::to_value(UpdateMode::Auto).unwrap(), "auto");
         assert_eq!(serde_json::to_value(UpdateMode::Manual).unwrap(), "manual");
-        // 옛 파일(updateMode 없음)은 수동.
+        // 옛 파일(updateMode 없음)은 자동.
         let path = temp_file("update-mode");
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(&path, r#"{"enabledAgents":["codex"]}"#).unwrap();
-        assert_eq!(load(&path).update_mode, UpdateMode::Manual);
+        assert_eq!(load(&path).update_mode, UpdateMode::Auto);
 
         let state = SettingsState::load(path.clone());
         let saved = state
-            .set(&ids(&["codex"]), None, None, None, Some(UpdateMode::Auto))
+            .set(&ids(&["codex"]), None, None, None, Some(UpdateMode::Manual))
             .unwrap();
-        assert_eq!(saved.update_mode, UpdateMode::Auto);
+        assert_eq!(saved.update_mode, UpdateMode::Manual);
         assert_eq!(load(&path), saved);
         // 다른 저장이 모드를 지우지 않는다.
         state
             .set(&ids(&["claude"]), None, None, None, None)
             .unwrap();
-        assert_eq!(load(&path).update_mode, UpdateMode::Auto);
+        assert_eq!(load(&path).update_mode, UpdateMode::Manual);
 
         for bad in [serde_json::json!("future"), serde_json::json!(1)] {
             let file = serde_json::json!({"enabledAgents":["codex"], "updateMode": bad,
@@ -1004,6 +1004,9 @@ mod tests {
             assert_eq!(loaded.tuning.update_check_hours, 6);
             assert_eq!(loaded.language, Language::En);
         }
+        // 깨진 파일은 고른 값을 모르니 수동.
+        std::fs::write(&path, "{").unwrap();
+        assert_eq!(load(&path).update_mode, UpdateMode::Manual);
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
     }
 

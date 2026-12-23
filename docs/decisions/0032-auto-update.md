@@ -2,15 +2,22 @@
 
 ## Summary (English)
 
-- Decision: add `tauri-plugin-updater` and let the user choose in Settings: Manual (default) shows "vX available · Install" and installs only on click; Automatic downloads and installs a new version and applies it after a restart ("Restart now" is the user's choice).
+- Decision: add `tauri-plugin-updater` and let the user choose in Settings: Manual shows "vX available · Install" and installs only on click; Automatic (default since 2026-12-23) downloads and installs a new version and applies it after a restart ("Restart now" is the user's choice).
 - Why: v0.1.5 users never saw v0.1.6 because the only update path was re-running the install command.
 - How: Rust checks once at launch and then every `updateCheckHours` (default 24) and emits an `update-status` event; the frontend only calls four Rust commands. The plugin's own commands are not in any capability. The release workflow signs updater artifacts with a minisign key (GitHub secrets) and uploads `latest.json` to the draft release.
-- Risks: losing the private key means installed copies can never update again. Whether the updater can replace an ad-hoc signed, unnotarized `.app` on a clean Mac is not verified yet, which is why the default is Manual. Any `tauri build` now needs the key (or `createUpdaterArtifacts=false`).
+- Risks: losing the private key means installed copies can never update again. Whether the updater can replace an ad-hoc signed, unnotarized `.app` on a clean Mac is not verified yet; the default was Manual for that reason until the user chose Automatic on 2026-12-23. Any `tauri build` now needs the key (or `createUpdaterArtifacts=false`).
 - Exception: the update check is a Rust-side timer under the AGENTS.md "no polling" rule, like the limit timer (0003).
 
 - 상태: 결정(구현함). 실제 교체 시험(v0.1.6 → 시험 버전)과 릴리스 게시는 사람이 한다.
 - 날짜: 2026-12-02
 - 앞선 결정: [0020](0020-unsigned-macos-release.md) 서명 없는 macOS 릴리스, [0029](0029-windows-release.md) Windows 릴리스, [0007](0007-tuning.md) tuning, [0024](0024-login-autostart.md) 플러그인 추가 선례
+
+## 2026-12-23 변경: 기본값 자동 (사용자 결정)
+
+- 새로 설치하거나 `updateMode`가 저장되지 않은 파일이면 자동이다. 이미 저장된 `manual`은 직접 고른 값인지 옛 기본값인지 구분할 수 없어 바꾸지 않는다.
+- 값이 틀리거나 설정 파일을 못 읽으면 수동이다(고른 값을 모르니 멋대로 설치하지 않는다).
+- 근거: 이 Mac에서 v0.1.8 → v0.1.9 앱 안 설치 성공(2026-12-12). 처음 설치한 다른 Mac에서 미서명 교체가 되는지는 여전히 모름. 자동 설치가 실패하면 앱은 그대로이고 상태가 `available`로 남아 "설치"가 보인다.
+- 아래 표의 "기본 `manual`"과 "기본값" 줄은 2026-12-02 당시 결정이다.
 
 ## 문제
 

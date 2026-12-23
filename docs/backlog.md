@@ -29,15 +29,15 @@
 ## 결정이 필요한 것
 
 - (2026-11-28 범위 결정 4건은 0003에 기록)
-- [ ] **자동 업데이트 기본값(0032).** 지금 수동. 미서명 macOS 교체가 처음 설치한 다른 Mac에서도 되면(위 "진행 중") 자동으로 바꿀지 다시 본다. (서명 키: 이 Mac + iCloud Drive `kcal-updater-backup`, 비밀번호는 이 Mac + 암호 앱 `kcal updater signing key`.)
+- (자동 업데이트 기본값은 2026-12-23 자동으로 정함, 0032. 서명 키: 이 Mac + iCloud Drive `kcal-updater-backup`, 비밀번호는 이 Mac + 암호 앱 `kcal updater signing key`.)
 
 ## 환율 정확도 (데이터 양은 충분, 2026-12-12 재측정)
 
 재측정 명령: `cargo test --lib -- --ignored --nocapture codex_parity_on_real_rollouts claude_parity_on_real_logs`.
 
-- [ ] Claude 환율: 원인 확인(2026-12-12) — `claude-fable-5-2` 출력이 Opus보다 1%p당 약 5배 무겁다(계수 1.01e-4 대 2.12e-5). 11-17 단절은 Pro → Max 5x(0006). Fable 출력 열 + `claudeRateDays` 기본 14일로 고쳤다(0006 "2026-12-12 Fable 출력 열"). 실제 기록 14일: 검증 R² 0.930, Estimated(확인됨). 남음: ① 이 Mac 설정은 저장값 7일이라 그대로다(기존 설치는 이전하지 않음) — 설정에서 14로 바꿔야 효과가 난다. ② 이 Mac에서 비-Fable 출력 계수가 0이라(비캐시 입력과 겹침, 추정) 화면의 "출력 1%당"이 비어 보인다. Fable 값을 화면에 보일지는 사람 결정.
+- [ ] Claude 환율: 원인 확인(2026-12-12) — `claude-fable-5-2` 출력이 Opus보다 1%p당 약 5배 무겁다(계수 1.01e-4 대 2.12e-5). 11-17 단절은 Pro → Max 5x(0006). Fable 출력 열 + `claudeRateDays` 기본 14일로 고쳤다(0006 "2026-12-12 Fable 출력 열"). 실제 기록 14일: 검증 R² 0.930, Estimated(확인됨). 이 Mac 설정은 14일로 저장돼 있다(2026-12-23 확인). Fable 출력 환율은 화면에 보이지 않는다(사용자 결정 2026-12-23).
 - [ ] Codex: 이 Mac에 `~/.codex`가 없어(2026-12-12 확인) 재측정 불가(패리티 테스트는 맞출 창이 없으면 건너뛴다, 2026-12-12). 11-28 기준값: 창 143개·R² 0.636(RangeOnly), 월별 9월 −0.33 / 10월 0.73 / 11월 0.97. Codex를 쓰는 기기에서 다시 잰다.
-- [ ] 3층(Claude %p, 항목 단위 A/B): 조건(5시간 창 20개 이상)은 채웠다. Claude 환율이 14일 기준 Estimated가 됐다(위). 다음은 이 Mac 설정을 14일로 바꾼 뒤 A/B 설계.
+- [ ] 3층(Claude %p, 항목 단위 A/B): 조건(5시간 창 20개 이상)은 채웠다. Claude 환율이 14일 기준 Estimated가 됐다(위). 이 Mac 설정도 14일이다(2026-12-23 확인). 다음은 A/B 설계.
 
 ## 알려진 한계 (고칠 계획 없음, 바뀌면 다시 본다)
 

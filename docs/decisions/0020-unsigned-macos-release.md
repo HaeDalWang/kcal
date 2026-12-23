@@ -48,5 +48,5 @@ Apple Developer 계정이 생기면 Developer ID 인증서와 공증 자격 증�
 ## 남은 것
 
 - Windows 배포는 [0029](0029-windows-release.md)에서 했다.
-- 자동 업데이트(Tauri updater)는 [0032](0032-auto-update.md)에서 넣었다(2026-12-02). 기본은 수동이고, 이 기록의 미서명 앱을 updater가 실제로 교체하는지는 아직 확인하지 않았다. 같은 설치 명령을 다시 실행해도 바뀐다.
+- 자동 업데이트(Tauri updater)는 [0032](0032-auto-update.md)에서 넣었다(2026-12-02). 기본은 자동이고(2026-12-23부터, 그전에는 수동), 이 기록의 미서명 앱을 updater가 실제로 교체하는지는 아직 확인하지 않았다. 같은 설치 명령을 다시 실행해도 바뀐다.
 - release workflow는 GitHub에서 아직 돌려 보지 않았다(태그 push 전).
