@@ -242,12 +242,16 @@ pub fn codex_extras(body: &Value, now: OffsetDateTime) -> Extras {
 }
 
 /// `GET api.anthropic.com/api/oauth/usage`: `five_hour`·`seven_day`의 `utilization`, `resets_at`(ISO).
+/// Ultra는 5시간 한도가 없어 `five_hour`가 `null`이다. 그때는 주간 창만 준다.
 pub fn claude_api(body: &Value, now: OffsetDateTime) -> Result<Vec<LimitWindow>, Fail> {
     [
         ("five_hour", WindowId::FiveHour),
         ("seven_day", WindowId::SevenDay),
     ]
     .into_iter()
+    .filter(|(key, id)| {
+        *id != WindowId::FiveHour || body.get(key).is_some_and(|five| !five.is_null())
+    })
     .map(|(key, id)| {
         let entry = object(body, key, key)?;
         let at = iso_at(entry.get("resets_at"));
@@ -316,14 +320,16 @@ fn codex_windows(
 pub type Logged = (Option<OffsetDateTime>, Vec<LimitWindow>);
 
 /// statusLine 기록 한 줄: `{ts, five_hour: {pct, resets_at}, seven_day: {...}}`(epoch). 해당 없는 줄은 `None`.
+/// `five_hour`만 없으면(Ultra) 주간 창만 준다. 건너뛰면 요금제를 바꾸기 전의 옛 줄을 지금 값으로 읽는다.
 pub fn claude_log_line(row: &Value, now: OffsetDateTime) -> Option<Result<Logged, Fail>> {
-    let five = row.get("five_hour").filter(|v| v.is_object())?;
+    let five = row.get("five_hour").filter(|v| v.is_object());
     let seven = row.get("seven_day").filter(|v| v.is_object())?;
     let windows: Result<Vec<_>, Fail> = [
         (five, WindowId::FiveHour, "log five_hour"),
-        (seven, WindowId::SevenDay, "log seven_day"),
+        (Some(seven), WindowId::SevenDay, "log seven_day"),
     ]
     .into_iter()
+    .filter_map(|(entry, id, field)| Some((entry?, id, field)))
     .map(|(entry, id, field)| {
         let at = epoch_at(entry.get("resets_at"));
         limit_window(id, number(entry, "pct"), at, now, field)
@@ -520,6 +526,26 @@ mod tests {
             (w[1].id, w[1].used_percent, w[1].resets_at),
             (WindowId::SevenDay, 40.0, None)
         );
+    }
+
+    #[test]
+    fn claude_without_five_hour_limit_gives_only_the_weekly_window() {
+        let weekly = json!({"utilization": 4.0, "resets_at": "2026-11-10T02:00:00Z"});
+        for body in [
+            json!({"five_hour": null, "seven_day": weekly}),
+            json!({"seven_day": weekly}),
+        ] {
+            let w = claude_api(&body, NOW).unwrap();
+            assert_eq!(w.len(), 1);
+            assert_eq!((w[0].id, w[0].used_percent), (WindowId::SevenDay, 4.0));
+        }
+        let row = json!({"ts": 1_793_793_600, "five_hour": null,
+            "seven_day": {"pct": 4, "resets_at": 1_794_300_000}});
+        let (_, w) = claude_log_line(&row, NOW).unwrap().unwrap();
+        assert_eq!(w.len(), 1);
+        assert_eq!((w[0].id, w[0].used_percent), (WindowId::SevenDay, 4.0));
+        let empty = json!({"ts": 1_793_793_600, "five_hour": null, "seven_day": null});
+        assert!(claude_log_line(&empty, NOW).is_none());
     }
 
     #[test]
