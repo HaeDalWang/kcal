@@ -478,7 +478,7 @@ pub fn window_fit(events: &[Event], tuning: &AdvancedTuning) -> WindowFit {
 
 /// 계수(%p/token) → 1%p당 토큰. 0이면 `None`.
 fn per_percent(coef: f64) -> Option<f64> {
-    (coef > 0.0).then(|| 1.0 / coef)
+    (coef > 0.0).then_some(1.0 / coef)
 }
 
 fn token_values<T>(fit: &Fit, pick: impl Fn(usize) -> T, missing: T) -> [T; VARIABLES]

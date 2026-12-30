@@ -178,7 +178,7 @@ pub fn period(samples: &AgentSamples, from: f64, to: f64) -> PeriodStats {
     let used_cover = covered(samples.used_from, from, to);
     let has_requests = request_cover.is_some_and(|c| c > 0.0);
     let (count, total) = sum_in(&samples.requests, from, to);
-    let avg = (has_requests && count > 0).then(|| total / count as f64);
+    let avg = (has_requests && count > 0).then_some(total / count as f64);
     PeriodStats {
         coverage: match (request_cover, used_cover) {
             (Some(a), Some(b)) => Some(a.min(b)),
